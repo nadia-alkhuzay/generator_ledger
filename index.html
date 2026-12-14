@@ -1,0 +1,894 @@
+<title>Smart Generator Ledger</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout concept: one calm column, a ledger-like working demo in the middle, dark navy ground with a single lime accent. */
+:root{
+  --bg:#07110d; --surface:#0d1b15; --surface-2:#12281d; --line:#20382d;
+  --text:#e9fff2; --muted:#8fb3a0;
+  --accent:#b6ff3b; --on-accent:#07110d; --accent-text:#b6ff3b;
+  --info:#5bf0c0; --good:#7dffb0; --bad:#ff6b6b; --bar:#5bf0c0;
+  --code-bg:#040a07; color-scheme:dark;
+  --display:'Space Grotesk','IBM Plex Sans',system-ui,sans-serif;
+  --body:'IBM Plex Sans',system-ui,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+  direction:ltr;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.7}
+.page{max-width:880px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 64px}
+a{color:var(--accent-text)}
+code{font-family:var(--mono);font-size:.9em}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px;border-radius:6px}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.25;text-wrap:balance}
+h2{font-size:clamp(1.6rem,5vw,2.1rem);margin:0 0 14px}
+h3{font-size:1.2rem;margin:0 0 6px}
+p{margin:0 0 12px}
+section{margin-top:60px;scroll-margin-top:16px}
+.lead{font-size:1.15rem;color:var(--muted);max-width:60ch}
+
+/* brand + hero */
+.brand{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:700;font-size:1.1rem}
+.brand svg{width:38px;height:38px;flex:none}
+.hero{padding-top:36px}
+.hero h1{font-size:clamp(2.4rem,9vw,4rem);margin:0 0 14px;color:var(--accent-text)}
+.hero .en{font-family:var(--mono);font-size:.85rem;letter-spacing:.18em;color:var(--info);direction:ltr;text-align:left;margin:0 0 18px}
+.hero .tag{font-size:1.3rem;font-weight:500;margin:0 0 14px}
+.nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.nav a{text-decoration:none;color:var(--text);border:1px solid var(--line);background:var(--surface);padding:8px 16px;border-radius:999px;font-size:.95rem}
+.nav a.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+
+/* problem */
+.problems{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.problems li{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.problems li::before{content:"";flex:none;width:12px;height:12px;margin-top:9px;border-radius:3px;background:var(--bad);transform:rotate(45deg)}
+
+/* flow */
+.flow{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:0}
+.node{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-align:center}
+.node b{display:block;font-family:var(--display);font-size:1.25rem}
+.node span{display:block;color:var(--muted);font-size:.92rem}
+.node.hub{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.arrow{align-self:center;width:0;height:0;margin:6px 0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:12px solid var(--accent)}
+.feeds{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.feeds li{background:var(--surface-2);border-radius:12px;padding:12px 16px;font-size:.98rem}
+.feeds b{color:var(--accent-text)}
+@media (min-width:760px){
+  .flow{flex-direction:row;align-items:stretch}
+  .flow .node{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .arrow{margin:0 8px;align-self:center;border-top:9px solid transparent;border-bottom:9px solid transparent;border-left:none;border-right:12px solid var(--accent)}
+  .feeds{grid-template-columns:1fr 1fr}
+}
+
+/* demo */
+.demo{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px}
+.demo-note{background:var(--surface-2);border-radius:12px;padding:10px 14px;font-size:.92rem;color:var(--muted);margin:0 0 14px}
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:14px;margin-bottom:16px}
+.tab{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:500;padding:10px 6px;border-radius:10px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--text);font-weight:700;box-shadow:0 1px 4px rgb(0 0 0 / .18)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.btn.ghost[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.btn.small{padding:6px 12px;font-size:.92rem;font-weight:500}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.confirm{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.confirm p{margin:0;flex:1 1 220px}
+.subs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sub{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.sub .name{font-weight:700;font-size:1.05rem}
+.sub .meta{color:var(--muted);font-size:.9rem}
+.sub .bal{text-align:right;font-variant-numeric:tabular-nums}
+.sub .bal b{font-size:1.1rem}
+.sub .acts{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 10px;border-radius:999px;border:1.5px solid currentColor}
+.pill.late{color:var(--bad)} .pill.ok{color:var(--good)} .pill.adv{color:var(--info)}
+.form-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.field{display:grid;gap:4px;flex:1 1 140px}
+.field label{font-size:.88rem;color:var(--muted)}
+input[type=text],input[type=number]{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;min-width:0}
+.addform{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
+.addform h3{font-size:1rem;font-family:var(--body)}
+.msg{min-height:1.6em;margin:12px 0 0;font-size:.95rem}
+.msg.err{color:var(--bad)} .msg.ok{color:var(--good)}
+.receipt{border:1.5px dashed var(--accent);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:var(--bg)}
+.receipt .rh{font-family:var(--display);font-size:1.2rem;color:var(--accent-text);margin-bottom:6px}
+.receipt dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0 0 10px}
+.receipt dt{color:var(--muted)} .receipt dd{margin:0;font-weight:500}
+.chart{width:100%;max-width:560px;display:block;margin:0 auto 6px}
+.chart text{font-family:var(--body);fill:var(--muted);font-size:11px}
+.chart .val{fill:var(--text);font-weight:700}
+.chart .avgt{fill:var(--info);font-weight:700}
+.logs{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.log{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-variant-numeric:tabular-nums}
+.log .d{font-weight:700;min-width:3.2em}
+.log.flag{border-color:var(--bad)}
+.rep{display:grid;gap:0;margin:0 0 16px}
+.rep div{display:flex;justify-content:space-between;gap:14px;padding:10px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rep dt{color:var(--muted)} .rep dd{margin:0;font-weight:700}
+.rep .total{border-bottom:0;font-size:1.25rem;padding-top:14px}
+.rep .total dd.neg{color:var(--bad)} .rep .total dd.pos{color:var(--good)}
+.cmp{display:grid;gap:8px;margin:0 0 18px}
+.cmp .row{display:grid;grid-template-columns:5.5em 1fr;gap:10px;align-items:center;font-size:.92rem}
+.cmp .track{background:var(--surface-2);border-radius:8px;height:26px;position:relative;overflow:hidden}
+.cmp .fill{position:absolute;inset-block:0;inset-inline-start:0;border-radius:8px}
+.alerts{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:8px}
+.alerts li{border:1.5px solid var(--bad);border-radius:12px;padding:10px 14px}
+.alerts b{color:var(--bad)}
+.demo-foot{margin-top:18px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+
+
+/* extras: kpis, insights, tour, value */
+.nav button{font:inherit;color:var(--text);border:1px solid var(--accent);background:transparent;padding:8px 16px;border-radius:999px;font-size:.95rem;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+@media (min-width:620px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi span{display:block;font-size:.78rem;color:var(--muted)}
+.kpi b{display:block;font-family:var(--display);font-size:1.2rem;font-variant-numeric:tabular-nums;line-height:1.3}
+.kpi b small{font-size:.65em;color:var(--muted);font-weight:500}
+.kpi.good b{color:var(--good)} .kpi.bad b{color:var(--bad)}
+.ins-card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;background:var(--bg)}
+.ins-card h3{font-size:1.05rem;margin:0 0 4px}
+.ins-card .sub2{color:var(--muted);font-size:.9rem;margin:0 0 12px;line-height:1.5}
+.sl{display:grid;gap:4px;margin-bottom:10px}
+.sl label{display:flex;justify-content:space-between;font-size:.92rem;gap:10px}
+.sl label b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.simout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.simout div{background:var(--surface-2);border-radius:10px;padding:8px 10px;font-size:.82rem;color:var(--muted)}
+.simout b{display:block;color:var(--text);font-size:1.02rem;font-variant-numeric:tabular-nums}
+.simout .pos b{color:var(--good)} .simout .neg b{color:var(--bad)}
+.pill.mid{color:var(--accent-text)}
+.risk{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.risk li{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-variant-numeric:tabular-nums}
+.risk .m{color:var(--muted);font-size:.88rem}
+.rem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.rem p{margin:0 0 8px;font-size:.92rem;color:var(--muted);line-height:1.5}
+.rem .acts{display:flex;gap:8px;flex-wrap:wrap}
+a.btn{text-decoration:none;display:inline-block}
+.note{font-size:.85rem;color:var(--muted);margin:0 0 4px;line-height:1.5}
+.tourbar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;width:min(560px,calc(100vw - 24px));background:var(--surface);border:2px solid var(--accent);border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 40px rgb(0 0 0 / .55)}
+.tourbar p{margin:0;flex:1;line-height:1.4}
+.tourbar .st{font-family:var(--mono);font-size:.78rem;color:var(--accent-text);display:block}
+.val-grid{display:grid;gap:12px;margin-top:16px}
+@media (min-width:760px){.val-grid{grid-template-columns:1fr 1fr 1fr}}
+.val{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.val h3{font-size:1.1rem;color:var(--accent-text)}
+.val ul{margin:8px 0 0;padding-inline-start:18px}
+.val li{margin:6px 0;color:var(--muted);font-size:.96rem;line-height:1.5}
+.path{display:grid;gap:8px;margin:18px 0 0;padding:0;list-style:none;counter-reset:p}
+.path li{counter-increment:p;position:relative;background:var(--surface-2);border-radius:12px;padding:10px 14px 10px 50px}
+.path li::before{content:counter(p);position:absolute;left:12px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.path b{font-family:var(--display)}
+.path span{display:block;color:var(--muted);font-size:.9rem}
+
+/* features */
+.feat{display:grid;gap:12px;margin:16px 0 0;padding:0;list-style:none}
+.feat li{border-inline-start:4px solid var(--accent);padding:4px 14px;background:var(--surface);border-radius:4px 12px 12px 4px}
+.feat b{font-family:var(--display);font-size:1.1rem}
+.feat span{display:block;color:var(--muted);font-size:.96rem}
+@media (min-width:760px){.feat{grid-template-columns:1fr 1fr}}
+
+/* oop */
+.uml{display:grid;gap:0;justify-items:center;margin-top:18px}
+.cls{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;width:100%;max-width:420px;direction:ltr;text-align:left}
+.cls .h{background:var(--surface-2);font-family:var(--mono);font-weight:500;color:var(--accent-text);padding:8px 14px;border-bottom:1px solid var(--line)}
+.cls .b{padding:8px 14px;font-family:var(--mono);font-size:.82rem;line-height:1.7;color:var(--muted)}
+.cls .b b{color:var(--text);font-weight:500}
+.cls.main{border-color:var(--accent)}
+.link{width:2px;height:22px;background:var(--accent)}
+.kids{display:grid;gap:12px;width:100%;justify-items:center;position:relative}
+@media (min-width:760px){.kids{grid-template-columns:1fr 1fr;max-width:880px}.kids .cls{max-width:none}}
+.concepts{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.concepts li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.concepts b{color:var(--accent-text)}
+details{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;font-family:var(--display);font-size:1.1rem}
+.codewrap{padding:0 14px 14px}
+.code{direction:ltr;text-align:left;font:13px/1.65 var(--mono);overflow:auto;background:var(--code-bg);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:540px;margin:0;white-space:pre;tab-size:4}
+.copyrow{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+
+/* roadmap + footer */
+.road{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.road li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.road b{font-family:var(--display);font-size:1.1rem}
+.road span{display:block;color:var(--muted);font-size:.95rem}
+footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted);font-size:.95rem}
+footer strong{color:var(--text);font-size:1.1rem}
+</style>
+
+<div class="page">
+  <header class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="var(--surface)" stroke="var(--line)" stroke-width="2"/><path d="M22.5 6 12 22h7l-2.5 12L29 17h-7z" fill="var(--accent)"/></svg>
+    <span>Smart Generator Ledger</span><a href="ar.html" style="margin-inline-start:auto;font-size:.8rem;font-weight:500;color:inherit;border:1px solid currentColor;border-radius:99px;padding:4px 12px;text-decoration:none">العربية</a>
+  </header>
+
+  <section class="hero" aria-labelledby="t-hero">
+    <h1 id="t-hero">Smart Generator Ledger</h1>
+    <p class="en">// C++ · OOP · LIVE DEMO</p>
+    <p class="tag">Organized collection. Measured fuel. Confident customers.</p>
+    <p class="lead">A system that organizes a neighborhood generator's accounts: subscribers, payments, fuel and maintenance in one place instead of a paper notebook. This page explains the idea and lets you try the system yourself.</p>
+    <nav class="nav" aria-label="Page sections">
+      <a class="primary" href="#demo">Try the demo</a>
+      <button type="button" id="tourBtn">&#9654; Watch the 30-second tour</button>
+      <a href="#how">How it works</a>
+      <a href="#value">Why it matters</a>
+      <a href="#oop">Program design</a>
+      <a href="#code">Code</a>
+    </nav>
+  </section>
+
+  <section id="problem" aria-labelledby="t-problem">
+    <h2 id="t-problem">The everyday problem</h2>
+    <p class="lead">Almost every neighborhood in Iraq has a private generator, and its owner usually runs everything from a paper notebook.</p>
+    <ul class="problems">
+      <li>Payments get lost between pages, and nobody knows exactly how much was received.</li>
+      <li>There is no quick way to see who is late and how much they owe.</li>
+      <li>Fuel disappears without tracking, and if consumption rises nobody notices.</li>
+      <li>Maintenance is forgotten until the generator breaks.</li>
+    </ul>
+  </section>
+
+  <section id="how" aria-labelledby="t-how">
+    <h2 id="t-how">How it works</h2>
+    <p class="lead">You enter each fact once, and the system calculates the rest.</p>
+    <ol class="flow">
+      <li class="node"><b>Subscriber</b><span>Name · Amps · Fee</span></li>
+      <li class="arrow" aria-hidden="true"></li>
+      <li class="node"><b>Payment</b><span>Instant receipt</span></li>
+      <li class="arrow" aria-hidden="true"></li>
+      <li class="node hub"><b>The Ledger</b><span>Collects &amp; calculates</span></li>
+      <li class="arrow" aria-hidden="true"></li>
+      <li class="node"><b>Profit report</b><span>Income − fuel cost</span></li>
+    </ol>
+    <ul class="feeds">
+      <li><b>Fuel and running hours</b> go into the ledger, and an alert appears if consumption rises.</li>
+      <li><b>Maintenance</b> is counted from running hours, and the system warns before it is due.</li>
+    </ul>
+  </section>
+
+  <section id="demo" aria-labelledby="t-demo">
+    <h2 id="t-demo">Try the system yourself</h2>
+    <p class="lead">This is a working demo. Receive a payment, add a subscriber, log fuel, and watch the report change.</p>
+    <div class="demo">
+      <p class="demo-note">All names and numbers are made-up demo data. The calculations here follow the same logic as the C++ program below.</p>
+      <div id="demoRoot"></div>
+    </div>
+  </section>
+
+  <section id="value" aria-labelledby="t-value">
+    <h2 id="t-value">Why it matters</h2>
+    <p class="lead">A notebook problem that repeats in every neighborhood, so one good system can be reused again and again.</p>
+    <div class="val-grid">
+      <div class="val"><h3>For generator owners</h3><ul>
+        <li>No payment gets lost: every payment has a receipt.</li>
+        <li>Late payers are visible in one tap.</li>
+        <li>Fuel waste shows up as a red day.</li>
+        <li>Price decisions come from numbers, using the what-if tool in the demo.</li>
+      </ul></div>
+      <div class="val"><h3>For companies</h3><ul>
+        <li>One product that fits any neighborhood generator: each generator is a new customer.</li>
+        <li>Payment and fuel data can support wallets, fuel supply and maintenance services.</li>
+        <li>The structure is modular, so a database and a mobile app plug in later.</li>
+      </ul></div>
+      <div class="val"><h3>For the next step</h3><ul>
+        <li>The core logic is already written and tested in C++.</li>
+        <li>The demo runs in any phone browser with nothing to install.</li>
+        <li>Open to feedback from real generator owners.</li>
+      </ul></div>
+    </div>
+    <ol class="path">
+      <li><b>Prototype</b><span>Working C++ program and this live demo (today).</span></li>
+      <li><b>Mobile app</b><span>Subscribers see their balance, owners work from the phone.</span></li>
+      <li><b>Payments and sensors</b><span>Digital wallet payments and automatic fuel readings.</span></li>
+      <li><b>Platform</b><span>Many generators and neighborhoods in one dashboard.</span></li>
+    </ol>
+  </section>
+
+  <section id="features" aria-labelledby="t-feat">
+    <h2 id="t-feat">What the system does</h2>
+    <ul class="feat">
+      <li><b>Organized collection</b><span>An instant receipt for every payment, and each subscriber's balance updates by itself.</span></li>
+      <li><b>Late-payer list</b><span>One tap shows who is late, with the total owed.</span></li>
+      <li><b>Fuel alert</b><span>Catches any day whose consumption is 30% above the average.</span></li>
+      <li><b>Maintenance schedule</b><span>Warns from running hours (in the full version).</span></li>
+      <li><b>Complaints</b><span>A subscriber reports and the case is tracked (in the full version).</span></li>
+      <li><b>Profit report</b><span>Income − fuel cost = profit, with a breakdown of debts.</span></li>
+    </ul>
+  </section>
+
+  <section id="oop" aria-labelledby="t-oop">
+    <h2 id="t-oop">How the program is built</h2>
+    <p class="lead">Written in C++ using object-oriented programming (OOP), with just three classes.</p>
+    <div class="uml">
+      <div class="cls main">
+        <div class="h">Generator</div>
+        <div class="b">- vector&lt;Subscriber&gt; subscribers<br>- vector&lt;FuelLog&gt; fuelLogs<br>- income, pricePerAmp, pricePerLiter<br><b>+ addSubscriber()  + chargeMonth()</b><br><b>+ receivePayment()  + showLate()</b><br><b>+ addFuel()  + report()</b></div>
+      </div>
+      <div class="link" aria-hidden="true"></div>
+      <div class="kids">
+        <div class="cls">
+          <div class="h">Subscriber</div>
+          <div class="b">- name, amps, pricePerAmp, balance<br><b>+ monthlyFee()  + chargeMonth()</b><br><b>+ pay(amount)  + isLate()</b></div>
+        </div>
+        <div class="cls">
+          <div class="h">FuelLog</div>
+          <div class="b">- liters, hours<br><b>+ litersPerHour()</b></div>
+        </div>
+      </div>
+    </div>
+    <ul class="concepts">
+      <li><b>Encapsulation:</b> data is <code>private</code> and accessed only through <code>public</code> functions, so nobody can change a balance without <code>pay()</code>.</li>
+      <li><b>Composition:</b> the Generator contains a list of subscribers and a list of fuel logs.</li>
+      <li><b>Constructor:</b> each class sets itself up when created, for example a balance starts at zero.</li>
+    </ul>
+  </section>
+
+  <section id="code" aria-labelledby="t-code">
+    <h2 id="t-code">The code</h2>
+    <p class="lead">The full simplified version. It runs directly with any C++ compiler.</p>
+    <details>
+      <summary>Show the C++ code (generator_simple.cpp)</summary>
+      <div class="codewrap">
+        <div class="copyrow">
+          <button class="btn small" id="copyCode" type="button">Copy code</button>
+          <span id="copyMsg" role="status" style="color:var(--muted);font-size:.92rem"></span>
+        </div>
+        <pre class="code" id="codeBlock" tabindex="0">// Smart Generator Ledger - simplified version
+// Only 3 classes: Subscriber, FuelLog, Generator
+// Note: all names and numbers are made-up demo data
+
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+// ---------------------------------------------------------
+// Class 1: Subscriber
+// Stores a subscriber's data and calculates their fee
+// ---------------------------------------------------------
+class Subscriber {
+private:                       // data is hidden (Encapsulation)
+    string name;
+    int amps;                  // number of amps
+    int pricePerAmp;           // price of one amp
+    long long balance;         // amount still owed
+
+public:
+    Subscriber(string n, int a, int price) {   // Constructor: sets up the subscriber
+        name = n;
+        amps = a;
+        pricePerAmp = price;
+        balance = 0;
+    }
+
+    string getName() { return name; }
+    long long getBalance() { return balance; }
+
+    long long monthlyFee() { return amps * pricePerAmp; }  // monthly fee
+    void chargeMonth() { balance = balance + monthlyFee(); } // add this month's fee
+    void pay(long long amount) {  // a payment (ignores zero or negative amounts)
+        if (amount &gt; 0) balance = balance - amount;
+    }
+    bool isLate() { return balance &gt; 0; }                    // late?
+
+    void print() {
+        cout &lt;&lt; name &lt;&lt; " | " &lt;&lt; amps &lt;&lt; " A | Remaining: " &lt;&lt; balance &lt;&lt; " IQD\n";
+    }
+};
+
+// ---------------------------------------------------------
+// Class 2: FuelLog
+// One day: liters used and hours the generator ran
+// ---------------------------------------------------------
+class FuelLog {
+private:
+    double liters;
+    double hours;
+
+public:
+    FuelLog(double l, double h) {
+        liters = l;
+        hours = h;
+    }
+    double getLiters() { return liters; }
+    double getHours() { return hours; }
+    double litersPerHour() { return liters / hours; }   // consumption per hour
+};
+
+// ---------------------------------------------------------
+// Class 3: Generator
+// Holds the subscribers and fuel logs, and builds the report
+// ---------------------------------------------------------
+class Generator {
+private:
+    vector&lt;Subscriber&gt; subscribers;   // list of subscribers
+    vector&lt;FuelLog&gt; fuelLogs;         // list of fuel logs
+    int pricePerAmp;
+    int pricePerLiter;
+    long long income;                 // total income (payments)
+
+public:
+    Generator(int priceAmp, int priceLiter) {
+        pricePerAmp = priceAmp;
+        pricePerLiter = priceLiter;
+        income = 0;
+    }
+
+    void addSubscriber(string name, int amps) {
+        subscribers.push_back(Subscriber(name, amps, pricePerAmp));
+    }
+
+    void chargeMonth() {                       // charge this month to everyone
+        for (int i = 0; i &lt; (int)subscribers.size(); i++) {
+            subscribers[i].chargeMonth();
+        }
+    }
+
+    void receivePayment(int index, long long amount) {   // receive a payment
+        if (amount &lt;= 0) return;                 // ignore invalid amounts
+        subscribers[index].pay(amount);
+        income = income + amount;
+    }
+
+    void showAll() {
+        for (int i = 0; i &lt; (int)subscribers.size(); i++) {
+            cout &lt;&lt; i + 1 &lt;&lt; ") ";
+            subscribers[i].print();
+        }
+    }
+
+    void showLate() {                          // list of late payers
+        int count = 0;
+        for (int i = 0; i &lt; (int)subscribers.size(); i++) {
+            if (subscribers[i].isLate()) {
+                subscribers[i].print();
+                count++;
+            }
+        }
+        if (count == 0) cout &lt;&lt; "No late payers\n";
+    }
+
+    void addFuel(double liters, double hours) {
+        fuelLogs.push_back(FuelLog(liters, hours));
+    }
+
+    int subscriberCount() { return subscribers.size(); }
+
+    void report() {                            // monthly report
+        double totalLiters = 0, totalHours = 0;
+        for (int i = 0; i &lt; (int)fuelLogs.size(); i++) {
+            totalLiters = totalLiters + fuelLogs[i].getLiters();
+            totalHours = totalHours + fuelLogs[i].getHours();
+        }
+        long long fuelCost = totalLiters * pricePerLiter;
+        long long profit = income - fuelCost;
+
+        cout &lt;&lt; "\n===== MONTHLY REPORT =====\n";
+        cout &lt;&lt; "Income: " &lt;&lt; income &lt;&lt; " IQD\n";
+        cout &lt;&lt; "Fuel cost: " &lt;&lt; fuelCost &lt;&lt; " IQD\n";
+        cout &lt;&lt; "Profit: " &lt;&lt; profit &lt;&lt; " IQD\n";
+
+        // Fuel alert: a day whose use is 30% above the average
+        if (totalHours &gt; 0) {
+            double average = totalLiters / totalHours;
+            for (int i = 0; i &lt; (int)fuelLogs.size(); i++) {
+                if (fuelLogs[i].litersPerHour() &gt; average * 1.3) {
+                    cout &lt;&lt; "Alert: day " &lt;&lt; i + 1 &lt;&lt; " used "
+                         &lt;&lt; fuelLogs[i].litersPerHour()
+                         &lt;&lt; " L/h (average " &lt;&lt; average &lt;&lt; ")\n";
+                }
+            }
+        }
+    }
+};
+
+// ---------------------------------------------------------
+// Main program: the menu
+// ---------------------------------------------------------
+int main() {
+    Generator gen(15000, 750);   // price per amp 15000, price per liter 750
+
+    // made-up demo data
+    gen.addSubscriber("Ahmed", 5);
+    gen.addSubscriber("Zainab", 10);
+    gen.addSubscriber("Hussein", 5);
+    gen.addSubscriber("Maryam", 15);
+    gen.addSubscriber("Ali", 10);
+    gen.addSubscriber("Sara", 5);
+    gen.chargeMonth();
+    gen.receivePayment(0, 75000);    // Ahmed paid in full
+    gen.receivePayment(1, 150000);   // Zainab paid in full
+    gen.receivePayment(3, 225000);   // Maryam paid in full
+    gen.receivePayment(4, 100000);   // Ali paid part
+    gen.addFuel(120, 12);
+    gen.addFuel(118, 12);
+    gen.addFuel(122, 12);
+    gen.addFuel(190, 12);            // suspicious day
+
+    int choice = -1;
+    while (choice != 0) {
+        cout &lt;&lt; "\n1) Subscribers  2) Add subscriber  3) Charge month to all\n"
+             &lt;&lt; "4) Receive payment  5) Late payers  6) Log fuel  7) Report  0) Exit\n&gt; ";
+        if (!(cin &gt;&gt; choice)) break;
+
+        if (choice == 1) {
+            gen.showAll();
+        } else if (choice == 2) {
+            string name; int amps;
+            cout &lt;&lt; "Name (no spaces): "; cin &gt;&gt; name;
+            cout &lt;&lt; "Amps: "; cin &gt;&gt; amps;
+            gen.addSubscriber(name, amps);
+        } else if (choice == 3) {
+            gen.chargeMonth();
+            cout &lt;&lt; "Done\n";
+        } else if (choice == 4) {
+            gen.showAll();
+            int number; long long amount;
+            cout &lt;&lt; "Subscriber number: "; cin &gt;&gt; number;
+            cout &lt;&lt; "Amount: "; cin &gt;&gt; amount;
+            if (number &gt;= 1 &amp;&amp; number &lt;= gen.subscriberCount()) {
+                gen.receivePayment(number - 1, amount);
+                cout &lt;&lt; "Payment received\n";
+            } else {
+                cout &lt;&lt; "Wrong number\n";
+            }
+        } else if (choice == 5) {
+            gen.showLate();
+        } else if (choice == 6) {
+            double liters, hours;
+            cout &lt;&lt; "Liters: "; cin &gt;&gt; liters;
+            cout &lt;&lt; "Hours: "; cin &gt;&gt; hours;
+            if (hours &gt; 0) gen.addFuel(liters, hours);
+        } else if (choice == 7) {
+            gen.report();
+        }
+    }
+    cout &lt;&lt; "Goodbye\n";
+    return 0;
+}
+</pre>
+      </div>
+    </details>
+  </section>
+
+  <section id="next" aria-labelledby="t-next">
+    <h2 id="t-next">What's next</h2>
+    <ul class="road">
+      <li><b>Mobile app for subscribers</b><span>See their balance and bill.</span></li>
+      <li><b>Reminders for late payers</b><span>A polite automatic message.</span></li>
+      <li><b>AI fuel and maintenance prediction</b><span>Learned from the running history.</span></li>
+      <li><b>A database</b><span>Instead of a text file, and for many generators.</span></li>
+      <li><b>Digital payments</b><span>Pay the generator owner from a wallet app.</span></li>
+      <li><b>Fuel sensors</b><span>Automatic liters and running hours, no typing.</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    <strong>Nadia Salam Sawadi</strong>
+    <div>Department of Computer Science · College of Computer Science and Information Technology · University of Al-Qadisiyah</div>
+    <div>All data shown is made-up demo data.</div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  try{document.documentElement.lang='en';document.documentElement.dir='ltr';}catch(e){}
+  var PRICE_AMP=15000, PRICE_L=750, FLAG=1.3, MAX_SUBS=20, MAX_LOGS=30;
+  var root=document.getElementById('demoRoot');
+
+  function fmt(n){return Math.round(n).toLocaleString('en-US');}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function fee(s){return s.amps*PRICE_AMP;}
+
+  /* ---- same logic as the C++ classes ---- */
+  function pay(st,i,amount){st.subs[i].balance-=amount; st.income+=amount;}
+  function chargeMonth(st){st.subs.forEach(function(s){s.balance+=fee(s);});}
+  function totals(st){var L=0,H=0;st.fuel.forEach(function(f){L+=f.liters;H+=f.hours;});return {L:L,H:H,avg:H>0?L/H:0};}
+  function lph(f){return f.liters/f.hours;}
+  function flagged(st){var t=totals(st);return st.fuel.map(function(f){return t.H>0 && lph(f)>t.avg*FLAG;});}
+
+  function makeState(){
+    var names=[['Ahmed',5],['Zainab',10],['Hussein',5],['Maryam',15],['Ali',10],['Sara',5]];
+    var st={subs:names.map(function(n){return {name:n[0],amps:n[1],balance:0};}),income:0,
+      fuel:[{date:'5/11',liters:120,hours:12},{date:'10/11',liters:118,hours:12},{date:'15/11',liters:122,hours:12},{date:'20/11',liters:190,hours:12}]};
+    chargeMonth(st); pay(st,0,75000); pay(st,1,150000); pay(st,3,225000); pay(st,4,100000);
+    return st;
+  }
+
+  var st=makeState();
+  var sim={pa:PRICE_AMP,pl:PRICE_L,cr:100};
+  var ui={tab:'subs',onlyLate:false,paying:null,confirmCharge:false,receipt:null,msg:null,focus:null};
+
+  function today(){var d=new Date();return d.getDate()+'/'+(d.getMonth()+1);}
+  function todayFull(){var d=new Date();return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();}
+  function msgHTML(){return '<p class="msg '+(ui.msg?ui.msg.kind:'')+'" role="status" aria-live="polite">'+(ui.msg?esc(ui.msg.text):'')+'</p>';}
+  function say(text,kind){ui.msg={text:text,kind:kind||'ok'};}
+
+  /* ---- tabs ---- */
+  var TABS=[['subs','Subscribers'],['fuel','Fuel'],['ins','Insights'],['rep','Report']];
+  function tabsHTML(){
+    return '<div class="tabs" role="tablist" aria-label="System sections">'+TABS.map(function(t){
+      var sel=ui.tab===t[0];
+      return '<button class="tab" role="tab" id="tab-'+t[0]+'" aria-selected="'+sel+'" aria-controls="panel" tabindex="'+(sel?0:-1)+'" data-tab="'+t[0]+'">'+t[1]+'</button>';
+    }).join('')+'</div>';
+  }
+
+  /* ---- subscribers ---- */
+  function lateCount(){return st.subs.filter(function(s){return s.balance>0;}).length;}
+  function subsHTML(){
+    var h='<div class="toolbar">';
+    h+='<button class="btn" type="button" data-act="charge-ask">Charge this month to all</button>';
+    h+='<button class="btn ghost" type="button" data-act="toggle-late" aria-pressed="'+ui.onlyLate+'">Late only ('+lateCount()+')</button></div>';
+    if(ui.confirmCharge){
+      h+='<div class="confirm"><p>Charge this month\'s fee to '+st.subs.length+' subscribers? Each one\'s fee is added to their balance.</p>'+
+         '<button class="btn small" type="button" data-act="charge-yes">Yes, charge</button>'+
+         '<button class="btn small ghost" type="button" data-act="charge-no">No</button></div>';
+    }
+    if(ui.receipt){
+      var r=ui.receipt;
+      h+='<div class="receipt" role="status"><div class="rh">Payment receipt</div><dl>'+
+         '<dt>Date</dt><dd>'+esc(r.date)+'</dd><dt>Received from</dt><dd>'+esc(r.name)+'</dd>'+
+         '<dt>Amount</dt><dd>'+fmt(r.amount)+' IQD</dd><dt>'+(r.left>=0?'Remaining':'Credit')+'</dt><dd>'+fmt(Math.abs(r.left))+' IQD</dd></dl>'+
+         '<button class="btn small ghost" type="button" data-act="close-receipt">Close</button></div>';
+    }
+    var items=st.subs.map(function(s,i){return {s:s,i:i};}).filter(function(x){return !ui.onlyLate||x.s.balance>0;});
+    if(!items.length){h+='<p class="lead" style="font-size:1rem">No late payers. Everyone has paid.</p>';}
+    h+='<ul class="subs">'+items.map(function(x){
+      var s=x.s,i=x.i;
+      var pill=s.balance>0?'<span class="pill late">Late</span>':(s.balance===0?'<span class="pill ok">Paid</span>':'<span class="pill adv">Credit</span>');
+      var row='<li class="sub"><div><div class="name">'+esc(s.name)+'</div><div class="meta">'+s.amps+' A · fee '+fmt(fee(s))+'</div></div>'+
+        '<div class="bal">'+pill+'<div><b>'+fmt(Math.abs(s.balance))+'</b> IQD</div></div><div class="acts">';
+      if(ui.paying===i){
+        row+='<form class="payform form-row" data-i="'+i+'" style="flex:1 1 100%"><div class="field"><label for="pay-amount">Payment amount (IQD)</label>'+
+          '<input id="pay-amount" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 50000"></div>'+
+          '<button class="btn small" type="submit">Receive</button><button class="btn small ghost" type="button" data-act="cancel-pay">Cancel</button></form>';
+      }else{
+        row+='<button class="btn small ghost" type="button" data-act="pay" data-i="'+i+'">Receive payment</button>';
+      }
+      return row+'</div></li>';
+    }).join('')+'</ul>';
+    h+='<form class="addform" id="addForm"><h3>Add a subscriber</h3><div class="form-row">'+
+       '<div class="field"><label for="add-name">Name</label><input id="add-name" type="text" maxlength="30" autocomplete="off"></div>'+
+       '<div class="field"><label for="add-amps">Amps</label><input id="add-amps" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"></div>'+
+       '<button class="btn small" type="submit">Add</button></div></form>';
+    return h+msgHTML();
+  }
+
+  /* ---- fuel ---- */
+  function niceMax(v){var steps=[5,10,15,20,25,30,40,50];for(var k=0;k<steps.length;k++){if(v<=steps[k])return steps[k];}return Math.ceil(v/10)*10;}
+  function chartHTML(){
+    var t=totals(st), fl=flagged(st), n=st.fuel.length;
+    if(!n){return '<p class="lead" style="font-size:1rem">No fuel logs yet.</p>';}
+    var start=Math.max(0,n-12), shown=st.fuel.slice(start);
+    var vals=shown.map(lph), top=niceMax(Math.max(Math.max.apply(null,vals),t.avg)*1.1);
+    var W=360,H=250,ml=34,mr=10,mt=14,mb=34,pw=W-ml-mr,ph=H-mt-mb;
+    function y(v){return mt+ph-(v/top)*ph;}
+    var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" direction="ltr" role="img" aria-label="Consumption in liters per running hour for each day, with the average line" style="direction:ltr">';
+    var tick=top<=10?2:(top<=20?5:10);
+    for(var g=0;g<=top;g+=tick){s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(ml-6)+'" y="'+(y(g)+4)+'" text-anchor="end">'+g+'</text>';}
+    var slot=pw/shown.length, bw=Math.min(46,slot*0.62), lab=Math.ceil(shown.length/6);
+    shown.forEach(function(f,k){
+      var idx=start+k, v=vals[k], x=ml+slot*k+(slot-bw)/2, bad=fl[idx];
+      s+='<rect x="'+x+'" y="'+y(v)+'" width="'+bw+'" height="'+(mt+ph-y(v))+'" rx="4" fill="'+(bad?'var(--bad)':'var(--bar)')+'"/>';
+      if(shown.length<=8||bad){s+='<text class="val" x="'+(x+bw/2)+'" y="'+(y(v)-5)+'" text-anchor="middle" style="fill:'+(bad?'var(--bad)':'var(--text)')+'">'+v.toFixed(1)+'</text>';}
+      if(k%lab===0){s+='<text x="'+(x+bw/2)+'" y="'+(H-12)+'" text-anchor="middle">'+esc(f.date)+'</text>';}
+    });
+    s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(t.avg)+'" y2="'+y(t.avg)+'" stroke="var(--info)" stroke-width="2" stroke-dasharray="6 4"/>';
+    s+='<text class="avgt" x="'+(W-mr)+'" y="'+(y(t.avg)-5)+'" text-anchor="end">Avg '+t.avg.toFixed(1)+'</text></svg>';
+    return s;
+  }
+  function fuelHTML(){
+    var fl=flagged(st), h='<p style="margin:0 0 8px;color:var(--muted);font-size:.95rem">Liters per running hour (red = 30% above the average)</p>'+chartHTML();
+    h+='<ul class="logs">'+st.fuel.map(function(f,i){
+      return '<li class="log'+(fl[i]?' flag':'')+'"><span class="d">'+esc(f.date)+'</span><span>'+f.liters+' L / '+f.hours+' h</span><span>= '+lph(f).toFixed(1)+' L/h</span>'+(fl[i]?'<span class="pill late">High use</span>':'')+'</li>';
+    }).reverse().join('')+'</ul>';
+    h+='<form class="addform" id="fuelForm"><h3>Log a new day of fuel</h3><div class="form-row">'+
+       '<div class="field"><label for="fuel-liters">Liters</label><input id="fuel-liters" type="number" inputmode="decimal" min="1" step="any" placeholder="e.g. 120"></div>'+
+       '<div class="field"><label for="fuel-hours">Running hours</label><input id="fuel-hours" type="number" inputmode="decimal" min="1" step="any" placeholder="e.g. 12"></div>'+
+       '<button class="btn small" type="submit">Log</button></div></form>';
+    return h+msgHTML();
+  }
+
+  /* ---- report ---- */
+  function repHTML(){
+    var t=totals(st), fuelCost=Math.floor(t.L*PRICE_L), profit=st.income-fuelCost, fl=flagged(st);
+    var late=st.subs.filter(function(s){return s.balance>0;}), owed=late.reduce(function(a,s){return a+s.balance;},0);
+    var mx=Math.max(st.income,fuelCost,1);
+    var h='<div class="cmp" aria-hidden="true">'+
+      '<div class="row"><span>Income</span><div class="track"><div class="fill" style="width:'+(st.income/mx*100)+'%;background:var(--good)"></div></div></div>'+
+      '<div class="row"><span>Fuel cost</span><div class="track"><div class="fill" style="width:'+(fuelCost/mx*100)+'%;background:var(--bad)"></div></div></div></div>';
+    h+='<dl class="rep"><div><dt>Income (payments received)</dt><dd>'+fmt(st.income)+' IQD</dd></div>'+
+       '<div><dt>Fuel cost ('+fmt(t.L)+' L × '+PRICE_L+')</dt><dd>'+fmt(fuelCost)+' IQD</dd></div>'+
+       '<div><dt>Unpaid debts ('+late.length+' late)</dt><dd>'+fmt(owed)+' IQD</dd></div>'+
+       '<div class="total"><dt>Profit</dt><dd class="'+(profit<0?'neg':'pos')+'">'+(profit<0?'−':'')+fmt(Math.abs(profit))+' IQD</dd></div></dl>';
+    var al=[];st.fuel.forEach(function(f,i){if(fl[i])al.push('<li><b>Alert:</b> on '+esc(f.date)+' the generator used '+lph(f).toFixed(1)+' L/h (average '+t.avg.toFixed(1)+'). Possible fault or waste.</li>');});
+    if(al.length){h+='<ul class="alerts">'+al.join('')+'</ul>';}
+    if(late.length){h+='<h3>Late payers</h3><ul class="logs">'+late.map(function(s){return '<li class="log"><span class="d">'+esc(s.name)+'</span><span>Owes '+fmt(s.balance)+' IQD</span></li>';}).join('')+'</ul>';}
+    return h;
+  }
+
+
+  /* ---- KPI strip ---- */
+  var kpiPrev={};
+  function kpiData(){
+    var t=totals(st), fuelCost=Math.floor(t.L*PRICE_L), owed=st.subs.reduce(function(a,s){return a+(s.balance>0?s.balance:0);},0);
+    var billed=st.income+owed, rate=billed>0?Math.round(st.income/billed*100):100;
+    return [{id:'k1',l:'Collected',v:st.income,u:'IQD',c:'good'},{id:'k2',l:'Still owed',v:owed,u:'IQD',c:owed>0?'bad':'good'},
+            {id:'k3',l:'Collection rate',v:rate,u:'%',c:rate>=80?'good':'bad'},{id:'k4',l:'Profit',v:st.income-fuelCost,u:'IQD',c:(st.income-fuelCost)>=0?'good':'bad'}];
+  }
+  function kpiHTML(){
+    return '<div class="kpis" aria-label="Key numbers">'+kpiData().map(function(k){
+      var from=kpiPrev[k.id]===undefined?0:kpiPrev[k.id];
+      return '<div class="kpi '+k.c+'"><span>'+k.l+'</span><b><span data-kpi="'+k.id+'" data-to="'+k.v+'" data-from="'+from+'" style="display:inline;font-size:inherit;color:inherit">'+fmt(from)+'</span> <small>'+k.u+'</small></b></div>';
+    }).join('')+'</div>';
+  }
+  var reduceMotion=false;
+  try{reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+  function animateKpis(){
+    var els=root.querySelectorAll('[data-kpi]'), t0=null;
+    els.forEach(function(el){kpiPrev[el.getAttribute('data-kpi')]=parseFloat(el.getAttribute('data-to'));});
+    if(reduceMotion){els.forEach(function(el){el.textContent=fmt(parseFloat(el.getAttribute('data-to')));});return;}
+    function step(ts){
+      if(t0===null)t0=ts; var p=Math.min(1,(ts-t0)/700), e=1-Math.pow(1-p,3);
+      els.forEach(function(el){var a=parseFloat(el.getAttribute('data-from')),b=parseFloat(el.getAttribute('data-to'));if(el.isConnected)el.textContent=fmt(a+(b-a)*e);});
+      if(p<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ---- insights (simple rules on the data, no black box) ---- */
+  function simCalc(){
+    var amps=st.subs.reduce(function(a,s){return a+s.amps;},0), t=totals(st);
+    var rev=amps*sim.pa*sim.cr/100, fuel=t.L*sim.pl, profit=rev-fuel;
+    return {amps:amps,rev:rev,fuel:fuel,profit:profit,margin:rev>0?Math.round(profit/rev*100):0,be:amps>0?Math.ceil(t.L*sim.pl/amps/100)*100:0};
+  }
+  function simOutHTML(){
+    var r=simCalc();
+    return '<div><span>Revenue</span><b>'+fmt(r.rev)+' IQD</b></div><div><span>Fuel cost</span><b>'+fmt(r.fuel)+' IQD</b></div>'+
+      '<div class="'+(r.profit>=0?'pos':'neg')+'"><span>Profit ('+r.margin+'%)</span><b>'+(r.profit<0?'−':'')+fmt(Math.abs(r.profit))+' IQD</b></div>'+
+      '<div><span>Break-even price per amp</span><b>'+fmt(r.be)+' IQD</b></div>';
+  }
+  function wasteCalc(){
+    var fl=flagged(st), ok=st.fuel.filter(function(f,i){return !fl[i];});
+    var L=ok.reduce(function(a,f){return a+f.liters;},0), H=ok.reduce(function(a,f){return a+f.hours;},0), norm=H>0?L/H:0, extra=0, days=0;
+    st.fuel.forEach(function(f,i){if(fl[i]){extra+=Math.max(0,f.liters-norm*f.hours);days++;}});
+    return {extra:extra,days:days,cost:extra*PRICE_L,norm:norm};
+  }
+  function remMsg(s){return 'Hello '+s.name+', a friendly reminder that your generator subscription balance is '+fmt(s.balance)+' IQD. Please pay when you can. Thank you!';}
+  function insHTML(){
+    var w=wasteCalc(), h='';
+    h+='<div class="ins-card"><h3>Pricing what-if</h3><p class="sub2">Move the sliders and see the monthly profit change. Based on this month\'s fuel log.</p>'+
+      '<div class="sl"><label for="s-pa">Price per amp <b id="o-pa">'+fmt(sim.pa)+' IQD</b></label><input type="range" id="s-pa" data-sim="pa" min="8000" max="25000" step="500" value="'+sim.pa+'"></div>'+
+      '<div class="sl"><label for="s-pl">Fuel price per liter <b id="o-pl">'+fmt(sim.pl)+' IQD</b></label><input type="range" id="s-pl" data-sim="pl" min="500" max="1500" step="50" value="'+sim.pl+'"></div>'+
+      '<div class="sl"><label for="s-cr">Share of subscribers who pay <b id="o-cr">'+sim.cr+'%</b></label><input type="range" id="s-cr" data-sim="cr" min="50" max="100" step="5" value="'+sim.cr+'"></div>'+
+      '<div class="simout" id="simOut" aria-live="polite">'+simOutHTML()+'</div></div>';
+    h+='<div class="ins-card"><h3>Fuel waste found</h3>'+(w.days?
+      '<p class="sub2" style="margin:0">'+w.days+' day'+(w.days>1?'s':'')+' used more than the normal '+w.norm.toFixed(1)+' L/h. Estimated extra fuel: <b style="color:var(--bad)">'+fmt(w.extra)+' L</b>, about <b style="color:var(--bad)">'+fmt(w.cost)+' IQD</b>.</p>':
+      '<p class="sub2" style="margin:0">No high-use days. Fuel use is steady.</p>')+'</div>';
+    h+='<div class="ins-card"><h3>Payment risk</h3><p class="sub2">Based on how many months of fees each subscriber owes.</p><ul class="risk">'+st.subs.map(function(s){
+      var m=fee(s)>0?s.balance/fee(s):0, lvl=m>=1?['High','late']:(m>0?['Medium','mid']:['Low','ok']);
+      return '<li><span><b>'+esc(s.name)+'</b> <span class="m">· '+(m>0?m.toFixed(1)+' month'+(m>=1.05?'s':'')+' owed':'up to date')+'</span></span><span class="pill '+lvl[1]+'">'+lvl[0]+'</span></li>';
+    }).join('')+'</ul></div>';
+    var late=st.subs.filter(function(s){return s.balance>0;});
+    h+='<div class="ins-card"><h3>Ready-to-send reminders</h3><p class="sub2">A polite message for every late payer. Open it in WhatsApp or copy it.</p>'+(late.length?late.map(function(s){
+      var i=st.subs.indexOf(s), m=remMsg(s);
+      return '<div class="rem"><p>'+esc(m)+'</p><div class="acts"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(m)+'">Open in WhatsApp</a><button class="btn small ghost" type="button" data-act="copy-rem" data-i="'+i+'">Copy</button></div></div>';
+    }).join(''):'<p class="sub2" style="margin:0">Nobody is late. No reminders needed.</p>')+'</div>';
+    h+='<p class="note">These insights use simple rules on the data, with no black box. The next step is machine learning on real history.</p>';
+    return h+msgHTML();
+  }
+
+  /* ---- render ---- */
+  function render(){
+    var body=ui.tab==='subs'?subsHTML():(ui.tab==='fuel'?fuelHTML():(ui.tab==='ins'?insHTML():repHTML()));
+    root.innerHTML=kpiHTML()+tabsHTML()+'<div id="panel" role="tabpanel" aria-labelledby="tab-'+ui.tab+'">'+body+'</div>'+
+      '<div class="demo-foot"><span style="color:var(--muted);font-size:.9rem">Data resets when you close the page.</span><button class="btn small ghost" type="button" data-act="reset">Reset demo data</button></div>';
+    animateKpis();
+    if(ui.focus){var el=document.getElementById(ui.focus);if(el)el.focus();ui.focus=null;}
+  }
+
+  root.addEventListener('click',function(e){
+    var tb=e.target.closest('[data-tab]');
+    if(tb){ui.tab=tb.getAttribute('data-tab');ui.msg=null;ui.focus='tab-'+ui.tab;render();return;}
+    var b=e.target.closest('[data-act]'); if(!b)return;
+    var a=b.getAttribute('data-act'), i=parseInt(b.getAttribute('data-i'),10);
+    if(a==='pay'){ui.paying=i;ui.msg=null;ui.focus='pay-amount';}
+    else if(a==='cancel-pay'){ui.paying=null;}
+    else if(a==='toggle-late'){ui.onlyLate=!ui.onlyLate;}
+    else if(a==='charge-ask'){ui.confirmCharge=true;}
+    else if(a==='charge-no'){ui.confirmCharge=false;}
+    else if(a==='charge-yes'){chargeMonth(st);ui.confirmCharge=false;say('Charged this month to '+st.subs.length+' subscribers.');}
+    else if(a==='close-receipt'){ui.receipt=null;}
+    else if(a==='copy-rem'){copyText(remMsg(st.subs[i]),function(ok){ui.msg={text:ok?'Reminder copied.':'Select the text and copy it.',kind:ok?'ok':'err'};render();});return;}
+    else if(a==='reset'){st=makeState();sim={pa:PRICE_AMP,pl:PRICE_L,cr:100};kpiPrev={};ui={tab:ui.tab,onlyLate:false,paying:null,confirmCharge:false,receipt:null,msg:{text:'Demo data restored.',kind:'ok'},focus:null};}
+    render();
+  });
+  root.addEventListener('keydown',function(e){
+    var t=e.target.closest('[data-tab]'); if(!t||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+    var ids=TABS.map(function(x){return x[0];}), k=ids.indexOf(ui.tab);
+    k=(k+(e.key==='ArrowRight'?1:-1)+ids.length)%ids.length;
+    ui.tab=ids[k];ui.msg=null;ui.focus='tab-'+ui.tab;render();e.preventDefault();
+  });
+  root.addEventListener('submit',function(e){
+    e.preventDefault(); var f=e.target;
+    if(f.classList.contains('payform')){
+      var i=parseInt(f.getAttribute('data-i'),10), v=parseInt(document.getElementById('pay-amount').value,10);
+      if(!(v>0)){say('Enter an amount greater than zero.','err');ui.focus='pay-amount';render();return;}
+      pay(st,i,v);ui.receipt={date:todayFull(),name:st.subs[i].name,amount:v,left:st.subs[i].balance};ui.paying=null;say('Payment received.');
+    }else if(f.id==='addForm'){
+      var name=document.getElementById('add-name').value.trim(), amps=parseInt(document.getElementById('add-amps').value,10);
+      if(!name){say('Enter the subscriber name.','err');ui.focus='add-name';}
+      else if(!(amps>=1&&amps<=100)){say('Amps must be between 1 and 100.','err');ui.focus='add-amps';}
+      else if(st.subs.length>=MAX_SUBS){say('This is a demo, maximum '+MAX_SUBS+' subscribers.','err');}
+      else{st.subs.push({name:name,amps:amps,balance:0});say(name+' added. Press "Charge this month to all" to bill them.');}
+    }else if(f.id==='fuelForm'){
+      var L=parseFloat(document.getElementById('fuel-liters').value), Hh=parseFloat(document.getElementById('fuel-hours').value);
+      if(!(L>0&&Hh>0)){say('Enter liters and hours greater than zero.','err');ui.focus='fuel-liters';}
+      else if(Hh>24){say('Running hours in one day cannot exceed 24.','err');ui.focus='fuel-hours';}
+      else if(st.fuel.length>=MAX_LOGS){say('This is a demo, maximum '+MAX_LOGS+' logs.','err');}
+      else{st.fuel.push({date:today(),liters:L,hours:Hh});var fl=flagged(st);say(fl[fl.length-1]?'Logged. Alert: today\'s consumption is above average!':'Logged.',fl[fl.length-1]?'err':'ok');}
+    }
+    render();
+  });
+
+  root.addEventListener('input',function(e){
+    var k=e.target.getAttribute&&e.target.getAttribute('data-sim'); if(!k)return;
+    sim[k]=parseFloat(e.target.value);
+    var lab=document.getElementById('o-'+k); if(lab)lab.textContent=(k==='cr'?sim.cr+'%':fmt(sim[k])+' IQD');
+    var out=document.getElementById('simOut'); if(out)out.innerHTML=simOutHTML();
+  });
+  function copyText(txt,cb){
+    try{navigator.clipboard.writeText(txt).then(function(){cb(true);},function(){cb(false);});}catch(err){cb(false);}
+  }
+
+  /* ---- guided tour ---- */
+  var tourTimers=[], tourBar=null;
+  function stopTour(){
+    tourTimers.forEach(clearTimeout); tourTimers=[];
+    if(tourBar){tourBar.remove();tourBar=null;}
+    root.removeEventListener('pointerdown',stopTour);
+  }
+  function startTour(){
+    stopTour();
+    st=makeState(); sim={pa:PRICE_AMP,pl:PRICE_L,cr:100}; kpiPrev={};
+    ui={tab:'subs',onlyLate:false,paying:null,confirmCharge:false,receipt:null,msg:null,focus:null}; render();
+    var demo=document.getElementById('demo'); if(demo)demo.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'});
+    tourBar=document.createElement('div'); tourBar.className='tourbar'; tourBar.setAttribute('role','status');
+    tourBar.innerHTML='<p><span class="st" id="tourStep"></span><span id="tourCap"></span></p><button class="btn small ghost" type="button" id="tourStop">Stop</button>';
+    document.body.appendChild(tourBar);
+    document.getElementById('tourStop').addEventListener('click',stopTour);
+    var N=7;
+    function cap(n,text){var s=document.getElementById('tourStep'),c=document.getElementById('tourCap');if(s)s.textContent='STEP '+n+' OF '+N;if(c)c.textContent=text;}
+    var steps=[
+      [600,function(){cap(1,'Every subscriber at a glance: fee, balance and status.');}],
+      [3200,function(){ui.paying=2;render();cap(2,'Receiving a payment from Hussein.');}],
+      [1800,function(){var f=document.getElementById('pay-amount');if(f)f.value='75000';}],
+      [1800,function(){pay(st,2,75000);ui.receipt={date:todayFull(),name:st.subs[2].name,amount:75000,left:st.subs[2].balance};ui.paying=null;render();cap(3,'An instant receipt. The balance and the numbers above update by themselves.');}],
+      [3600,function(){ui.tab='fuel';ui.receipt=null;render();cap(4,'Fuel is tracked per running hour. The red day is 30% above the average.');}],
+      [4200,function(){ui.tab='ins';render();cap(5,'Insights: a pricing what-if, fuel waste found, payment risk and ready reminders.');}],
+      [4600,function(){ui.tab='rep';render();cap(6,'The report: income, fuel cost, debts and profit in one tap.');}],
+      [4200,function(){cap(7,'Now try it yourself: tap anything on the screen.');}],
+      [3500,function(){stopTour();}]
+    ];
+    var at=0; steps.forEach(function(s){at+=s[0];tourTimers.push(setTimeout(s[1],at));});
+    setTimeout(function(){root.addEventListener('pointerdown',stopTour);},900);
+  }
+  var tb=document.getElementById('tourBtn'); if(tb)tb.addEventListener('click',startTour);
+
+  render();
+
+  /* ---- copy code ---- */
+  var cb=document.getElementById('copyCode'), cm=document.getElementById('copyMsg'), code=document.getElementById('codeBlock');
+  if(cb){cb.addEventListener('click',function(){
+    var txt=code.textContent;
+    function fallback(){var r=document.createRange();r.selectNodeContents(code);var s=window.getSelection();s.removeAllRanges();s.addRange(r);cm.textContent='Code selected. Press Copy on your device.';}
+    try{navigator.clipboard.writeText(txt).then(function(){cm.textContent='Copied.';},fallback);}catch(err){fallback();}
+  });}
+})();
+</script>

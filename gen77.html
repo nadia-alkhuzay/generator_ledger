@@ -1,0 +1,897 @@
+<title>دفتر المولد الذكي</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+/* Layout concept: one calm column, a ledger-like working demo in the middle, dark navy ground with a single lime accent. */
+:root{
+  --bg:#07110d; --surface:#0d1b15; --surface-2:#12281d; --line:#20382d;
+  --text:#e9fff2; --muted:#8fb3a0;
+  --accent:#b6ff3b; --on-accent:#07110d; --accent-text:#b6ff3b;
+  --info:#5bf0c0; --good:#7dffb0; --bad:#ff6b6b; --bar:#5bf0c0;
+  --code-bg:#040a07; color-scheme:dark;
+  --display:'Reem Kufi','IBM Plex Sans Arabic',Tahoma,sans-serif;
+  --body:'IBM Plex Sans Arabic',Tahoma,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+  direction:rtl;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.7}
+.page{max-width:880px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 64px}
+a{color:var(--accent-text)}
+code{font-family:var(--mono);font-size:.9em}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px;border-radius:6px}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.25;text-wrap:balance}
+h2{font-size:clamp(1.6rem,5vw,2.1rem);margin:0 0 14px}
+h3{font-size:1.2rem;margin:0 0 6px}
+p{margin:0 0 12px}
+section{margin-top:60px;scroll-margin-top:16px}
+.lead{font-size:1.15rem;color:var(--muted);max-width:60ch}
+
+/* brand + hero */
+.brand{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:700;font-size:1.1rem}
+.brand svg{width:38px;height:38px;flex:none}
+.hero{padding-top:36px}
+.hero h1{font-size:clamp(2.4rem,9vw,4rem);margin:0 0 14px;color:var(--accent-text)}
+.hero .en{font-family:var(--mono);font-size:.85rem;letter-spacing:.18em;color:var(--info);direction:ltr;text-align:right;margin:0 0 18px}
+.hero .tag{font-size:1.3rem;font-weight:500;margin:0 0 14px}
+.nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.nav a{text-decoration:none;color:var(--text);border:1px solid var(--line);background:var(--surface);padding:8px 16px;border-radius:999px;font-size:.95rem}
+.nav a.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+
+/* problem */
+.problems{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.problems li{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.problems li::before{content:"";flex:none;width:12px;height:12px;margin-top:9px;border-radius:3px;background:var(--bad);transform:rotate(45deg)}
+
+/* flow */
+.flow{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:0}
+.node{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-align:center}
+.node b{display:block;font-family:var(--display);font-size:1.25rem}
+.node span{display:block;color:var(--muted);font-size:.92rem}
+.node.hub{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.arrow{align-self:center;width:0;height:0;margin:6px 0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:12px solid var(--accent)}
+.feeds{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.feeds li{background:var(--surface-2);border-radius:12px;padding:12px 16px;font-size:.98rem}
+.feeds b{color:var(--accent-text)}
+@media (min-width:760px){
+  .flow{flex-direction:row;align-items:stretch}
+  .flow .node{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .arrow{margin:0 8px;align-self:center;border-top:9px solid transparent;border-bottom:9px solid transparent;border-left:none;border-right:12px solid var(--accent)}
+  .feeds{grid-template-columns:1fr 1fr}
+}
+
+/* demo */
+.demo{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px}
+.demo-note{background:var(--surface-2);border-radius:12px;padding:10px 14px;font-size:.92rem;color:var(--muted);margin:0 0 14px}
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:14px;margin-bottom:16px}
+.tab{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:500;padding:10px 6px;border-radius:10px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--text);font-weight:700;box-shadow:0 1px 4px rgb(0 0 0 / .18)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.btn.ghost[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.btn.small{padding:6px 12px;font-size:.92rem;font-weight:500}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.confirm{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.confirm p{margin:0;flex:1 1 220px}
+.subs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sub{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.sub .name{font-weight:700;font-size:1.05rem}
+.sub .meta{color:var(--muted);font-size:.9rem}
+.sub .bal{text-align:left;font-variant-numeric:tabular-nums}
+.sub .bal b{font-size:1.1rem}
+.sub .acts{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 10px;border-radius:999px;border:1.5px solid currentColor}
+.pill.late{color:var(--bad)} .pill.ok{color:var(--good)} .pill.adv{color:var(--info)}
+.form-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.field{display:grid;gap:4px;flex:1 1 140px}
+.field label{font-size:.88rem;color:var(--muted)}
+input[type=text],input[type=number]{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;min-width:0}
+.addform{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
+.addform h3{font-size:1rem;font-family:var(--body)}
+.msg{min-height:1.6em;margin:12px 0 0;font-size:.95rem}
+.msg.err{color:var(--bad)} .msg.ok{color:var(--good)}
+.receipt{border:1.5px dashed var(--accent);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:var(--bg)}
+.receipt .rh{font-family:var(--display);font-size:1.2rem;color:var(--accent-text);margin-bottom:6px}
+.receipt dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0 0 10px}
+.receipt dt{color:var(--muted)} .receipt dd{margin:0;font-weight:500}
+.chart{width:100%;max-width:560px;display:block;margin:0 auto 6px}
+.chart text{font-family:var(--body);fill:var(--muted);font-size:11px}
+.chart .val{fill:var(--text);font-weight:700}
+.chart .avgt{fill:var(--info);font-weight:700}
+.logs{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.log{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-variant-numeric:tabular-nums}
+.log .d{font-weight:700;min-width:3.2em}
+.log.flag{border-color:var(--bad)}
+.rep{display:grid;gap:0;margin:0 0 16px}
+.rep div{display:flex;justify-content:space-between;gap:14px;padding:10px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rep dt{color:var(--muted)} .rep dd{margin:0;font-weight:700}
+.rep .total{border-bottom:0;font-size:1.25rem;padding-top:14px}
+.rep .total dd.neg{color:var(--bad)} .rep .total dd.pos{color:var(--good)}
+.cmp{display:grid;gap:8px;margin:0 0 18px}
+.cmp .row{display:grid;grid-template-columns:5.5em 1fr;gap:10px;align-items:center;font-size:.92rem}
+.cmp .track{background:var(--surface-2);border-radius:8px;height:26px;position:relative;overflow:hidden}
+.cmp .fill{position:absolute;inset-block:0;inset-inline-start:0;border-radius:8px}
+.alerts{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:8px}
+.alerts li{border:1.5px solid var(--bad);border-radius:12px;padding:10px 14px}
+.alerts b{color:var(--bad)}
+.demo-foot{margin-top:18px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+
+
+/* extras: kpis, insights, tour, value */
+.nav button{font:inherit;color:var(--text);border:1px solid var(--accent);background:transparent;padding:8px 16px;border-radius:999px;font-size:.95rem;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+@media (min-width:620px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi span{display:block;font-size:.78rem;color:var(--muted)}
+.kpi b{display:block;font-family:var(--display);font-size:1.2rem;font-variant-numeric:tabular-nums;line-height:1.3}
+.kpi b small{font-size:.65em;color:var(--muted);font-weight:500}
+.kpi.good b{color:var(--good)} .kpi.bad b{color:var(--bad)}
+.ins-card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;background:var(--bg)}
+.ins-card h3{font-size:1.05rem;margin:0 0 4px}
+.ins-card .sub2{color:var(--muted);font-size:.9rem;margin:0 0 12px;line-height:1.5}
+.sl{display:grid;gap:4px;margin-bottom:10px}
+.sl label{display:flex;justify-content:space-between;font-size:.92rem;gap:10px}
+.sl label b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.simout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.simout div{background:var(--surface-2);border-radius:10px;padding:8px 10px;font-size:.82rem;color:var(--muted)}
+.simout b{display:block;color:var(--text);font-size:1.02rem;font-variant-numeric:tabular-nums}
+.simout .pos b{color:var(--good)} .simout .neg b{color:var(--bad)}
+.pill.mid{color:var(--accent-text)}
+.risk{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.risk li{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-variant-numeric:tabular-nums}
+.risk .m{color:var(--muted);font-size:.88rem}
+.rem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.rem p{margin:0 0 8px;font-size:.92rem;color:var(--muted);line-height:1.5}
+.rem .acts{display:flex;gap:8px;flex-wrap:wrap}
+a.btn{text-decoration:none;display:inline-block}
+.note{font-size:.85rem;color:var(--muted);margin:0 0 4px;line-height:1.5}
+.tourbar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;width:min(560px,calc(100vw - 24px));background:var(--surface);border:2px solid var(--accent);border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 40px rgb(0 0 0 / .55)}
+.tourbar p{margin:0;flex:1;line-height:1.4}
+.tourbar .st{font-family:var(--mono);font-size:.78rem;color:var(--accent-text);display:block}
+.val-grid{display:grid;gap:12px;margin-top:16px}
+@media (min-width:760px){.val-grid{grid-template-columns:1fr 1fr 1fr}}
+.val{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.val h3{font-size:1.1rem;color:var(--accent-text)}
+.val ul{margin:8px 0 0;padding-inline-start:18px}
+.val li{margin:6px 0;color:var(--muted);font-size:.96rem;line-height:1.5}
+.path{display:grid;gap:8px;margin:18px 0 0;padding:0;list-style:none;counter-reset:p}
+.path li{counter-increment:p;position:relative;background:var(--surface-2);border-radius:12px;padding:10px 50px 10px 14px}
+.path li::before{content:counter(p);position:absolute;right:12px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.path b{font-family:var(--display)}
+.path span{display:block;color:var(--muted);font-size:.9rem}
+
+.sl label b,.simout b,.kpi b{direction:ltr;unicode-bidi:plaintext}
+.kpi b{text-align:start}
+.risk li{direction:rtl}
+/* features */
+.feat{display:grid;gap:12px;margin:16px 0 0;padding:0;list-style:none}
+.feat li{border-inline-start:4px solid var(--accent);padding:4px 14px;background:var(--surface);border-radius:4px 12px 12px 4px}
+.feat b{font-family:var(--display);font-size:1.1rem}
+.feat span{display:block;color:var(--muted);font-size:.96rem}
+@media (min-width:760px){.feat{grid-template-columns:1fr 1fr}}
+
+/* oop */
+.uml{display:grid;gap:0;justify-items:center;margin-top:18px}
+.cls{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;width:100%;max-width:420px;direction:ltr;text-align:left}
+.cls .h{background:var(--surface-2);font-family:var(--mono);font-weight:500;color:var(--accent-text);padding:8px 14px;border-bottom:1px solid var(--line)}
+.cls .b{padding:8px 14px;font-family:var(--mono);font-size:.82rem;line-height:1.7;color:var(--muted)}
+.cls .b b{color:var(--text);font-weight:500}
+.cls.main{border-color:var(--accent)}
+.link{width:2px;height:22px;background:var(--accent)}
+.kids{display:grid;gap:12px;width:100%;justify-items:center;position:relative}
+@media (min-width:760px){.kids{grid-template-columns:1fr 1fr;max-width:880px}.kids .cls{max-width:none}}
+.concepts{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.concepts li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.concepts b{color:var(--accent-text)}
+details{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;font-family:var(--display);font-size:1.1rem}
+.codewrap{padding:0 14px 14px}
+.code{direction:ltr;text-align:left;font:13px/1.65 var(--mono);overflow:auto;background:var(--code-bg);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:540px;margin:0;white-space:pre;tab-size:4}
+.copyrow{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+
+/* roadmap + footer */
+.road{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.road li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.road b{font-family:var(--display);font-size:1.1rem}
+.road span{display:block;color:var(--muted);font-size:.95rem}
+footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted);font-size:.95rem}
+footer strong{color:var(--text);font-size:1.1rem}
+</style>
+
+<div class="page">
+  <header class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="var(--surface)" stroke="var(--line)" stroke-width="2"/><path d="M22.5 6 12 22h7l-2.5 12L29 17h-7z" fill="var(--accent)"/></svg>
+    <span>دفتر المولد الذكي</span><a href="index.html" style="margin-inline-start:auto;font-size:.8rem;font-weight:500;color:inherit;border:1px solid currentColor;border-radius:99px;padding:4px 12px;text-decoration:none">English</a>
+  </header>
+
+  <section class="hero" aria-labelledby="t-hero">
+    <h1 id="t-hero">دفتر المولد الذكي</h1>
+    <p class="en">SMART GENERATOR LEDGER</p>
+    <p class="tag">جباية منظمة. وقود محسوب. مشترك مطمئن.</p>
+    <p class="lead">نظام يرتب حسابات مولد الحي: المشتركين والدفعات والوقود والصيانة في مكان واحد، بدل الدفتر الورقي. تشرح هذه الصفحة الفكرة وتتيح لك تجربة النظام بنفسك.</p>
+    <nav class="nav" aria-label="أقسام الصفحة">
+      <a class="primary" href="#demo">جرّب النظام</a>
+      <button type="button" id="tourBtn">&#9654; شاهد الجولة (30 ثانية)</button>
+      <a href="#how">كيف يعمل</a>
+      <a href="#value">لماذا هذا مهم</a>
+      <a href="#oop">تصميم البرنامج</a>
+      <a href="#code">الكود</a>
+    </nav>
+  </section>
+
+  <section id="problem" aria-labelledby="t-problem">
+    <h2 id="t-problem">المشكلة اليومية</h2>
+    <p class="lead">في كل حي مولدة أهلية، وصاحبها غالباً يدير كل شيء بدفتر ورقي.</p>
+    <ul class="problems">
+      <li>دفعات تضيع بين الصفحات، ولا أحد يعرف بالضبط كم استلم.</li>
+      <li>لا توجد طريقة سريعة لمعرفة من تأخر وكم عليه.</li>
+      <li>الوقود يُستهلك دون حساب، وإذا ارتفع الاستهلاك لا ينتبه أحد.</li>
+      <li>الصيانة تُنسى حتى تتعطل المولدة.</li>
+    </ul>
+  </section>
+
+  <section id="how" aria-labelledby="t-how">
+    <h2 id="t-how">كيف يشتغل</h2>
+    <p class="lead">تسجّل المعلومة مرة واحدة، والنظام يحسب الباقي.</p>
+    <ol class="flow">
+      <li class="node"><b>المشترك</b><span>الاسم · الأمبير · الاشتراك</span></li>
+      <li class="arrow" aria-hidden="true"></li>
+      <li class="node"><b>الدفعة</b><span>وصل استلام فوري</span></li>
+      <li class="arrow" aria-hidden="true"></li>
+      <li class="node hub"><b>دفتر المولد</b><span>يجمع ويحسب</span></li>
+      <li class="arrow" aria-hidden="true"></li>
+      <li class="node"><b>تقرير الربح</b><span>واردات − كلفة الوقود</span></li>
+    </ol>
+    <ul class="feeds">
+      <li><b>الوقود وساعات التشغيل</b> تدخل الدفتر، ومنها يصدر تنبيه إذا ارتفع الاستهلاك.</li>
+      <li><b>الصيانة</b> تُحسب من ساعات التشغيل، والنظام ينبّه قبل الموعد.</li>
+    </ul>
+  </section>
+
+  <section id="demo" aria-labelledby="t-demo">
+    <h2 id="t-demo">جرّب النظام بنفسك</h2>
+    <p class="lead">هذا نموذج يعمل فعلياً. استلم دفعة، وأضف مشتركاً، وسجّل وقوداً، وشاهد التقرير يتغير.</p>
+    <div class="demo">
+      <p class="demo-note">كل الأسماء والأرقام تجريبية وهمية. الحسابات هنا بنفس منطق برنامج C++ أدناه.</p>
+      <div id="demoRoot"></div>
+    </div>
+  </section>
+
+  <section id="value" aria-labelledby="t-value">
+    <h2 id="t-value">لماذا هذا مهم</h2>
+    <p class="lead">مشكلة الدفتر الورقي تتكرر في كل حي، لذلك يمكن لنظام جيد واحد أن يُعاد استخدامه مراراً.</p>
+    <div class="val-grid">
+      <div class="val"><h3>لأصحاب المولدات</h3><ul>
+        <li>لا تضيع أي دفعة، فلكل دفعة وصل.</li>
+        <li>يظهر المتأخرون بضغطة واحدة.</li>
+        <li>يظهر هدر الوقود كيوم أحمر.</li>
+        <li>تُبنى قرارات التسعير على الأرقام باستخدام أداة "ماذا لو" في العرض.</li>
+      </ul></div>
+      <div class="val"><h3>للشركات</h3><ul>
+        <li>منتج واحد يناسب كل مولدة أهلية، وكل مولدة عميل جديد.</li>
+        <li>يمكن لبيانات الدفع والوقود أن تدعم المحافظ الإلكترونية وتوريد الوقود وخدمات الصيانة.</li>
+        <li>البنية مرنة، فيمكن إضافة قاعدة بيانات وتطبيق موبايل لاحقاً.</li>
+      </ul></div>
+      <div class="val"><h3>للخطوة القادمة</h3><ul>
+        <li>المنطق الأساسي مكتوب ومجرَّب بلغة C++.</li>
+        <li>يعمل العرض في أي متصفح هاتف دون تثبيت شيء.</li>
+        <li>نرحّب بملاحظات أصحاب المولدات الحقيقيين.</li>
+      </ul></div>
+    </div>
+    <ol class="path">
+      <li><b>نموذج أولي</b><span>برنامج C++ يعمل وهذا العرض المباشر (اليوم).</span></li>
+      <li><b>تطبيق موبايل</b><span>يطّلع المشترك على رصيده ويعمل المالك من هاتفه.</span></li>
+      <li><b>الدفع والحساسات</b><span>دفع بالمحفظة الإلكترونية وقراءة تلقائية للوقود.</span></li>
+      <li><b>منصة</b><span>عدة مولدات وأحياء في لوحة واحدة.</span></li>
+    </ol>
+  </section>
+
+  <section id="features" aria-labelledby="t-feat">
+    <h2 id="t-feat">ماذا يفعل النظام</h2>
+    <ul class="feat">
+      <li><b>جباية منظمة</b><span>وصل استلام فوري لكل دفعة، ويتحدّث المتبقي على كل مشترك تلقائياً.</span></li>
+      <li><b>كشف المتأخرين</b><span>قائمة بثانية واحدة مع مجموع الديون.</span></li>
+      <li><b>تنبيه الوقود</b><span>يكشف اليوم الذي يزيد استهلاكه على المعدل بنسبة 30%.</span></li>
+      <li><b>جدول الصيانة</b><span>ينبّه حسب ساعات التشغيل (متوفر في النسخة الكاملة).</span></li>
+      <li><b>الشكاوى</b><span>يبلّغ المشترك وتُتابَع الحالة (متوفر في النسخة الكاملة).</span></li>
+      <li><b>تقرير الربح</b><span>واردات − كلفة الوقود = ربح، مع تفصيل الديون.</span></li>
+    </ul>
+  </section>
+
+  <section id="oop" aria-labelledby="t-oop">
+    <h2 id="t-oop">كيف بُني البرنامج</h2>
+    <p class="lead">مكتوب بلغة C++ بأسلوب البرمجة الكائنية (OOP)، وبثلاث كلاسات فقط.</p>
+    <div class="uml">
+      <div class="cls main">
+        <div class="h">Generator</div>
+        <div class="b">- vector&lt;Subscriber&gt; subscribers<br>- vector&lt;FuelLog&gt; fuelLogs<br>- income, pricePerAmp, pricePerLiter<br><b>+ addSubscriber()  + chargeMonth()</b><br><b>+ receivePayment()  + showLate()</b><br><b>+ addFuel()  + report()</b></div>
+      </div>
+      <div class="link" aria-hidden="true"></div>
+      <div class="kids">
+        <div class="cls">
+          <div class="h">Subscriber</div>
+          <div class="b">- name, amps, pricePerAmp, balance<br><b>+ monthlyFee()  + chargeMonth()</b><br><b>+ pay(amount)  + isLate()</b></div>
+        </div>
+        <div class="cls">
+          <div class="h">FuelLog</div>
+          <div class="b">- liters, hours<br><b>+ litersPerHour()</b></div>
+        </div>
+      </div>
+    </div>
+    <ul class="concepts">
+      <li><b>التغليف (Encapsulation):</b> البيانات <code>private</code> والتعامل معها عبر دوال <code>public</code>، فلا يمكن لأحد تغيير الرصيد من دون <code>pay()</code>.</li>
+      <li><b>التجميع (Composition):</b> المولدة تحتوي قائمة مشتركين وقائمة سجلات وقود.</li>
+      <li><b>الـ Constructor:</b> كل صنف يهيّئ نفسه عند الإنشاء، فالرصيد مثلاً يبدأ بصفر.</li>
+    </ul>
+  </section>
+
+  <section id="code" aria-labelledby="t-code">
+    <h2 id="t-code">الكود</h2>
+    <p class="lead">النسخة المبسطة كاملة، تعمل مباشرة على أي مترجم (Compiler) للغة C++.</p>
+    <details>
+      <summary>اعرض كود C++ (generator_simple.cpp)</summary>
+      <div class="codewrap">
+        <div class="copyrow">
+          <button class="btn small" id="copyCode" type="button">نسخ الكود</button>
+          <span id="copyMsg" role="status" style="color:var(--muted);font-size:.92rem"></span>
+        </div>
+        <pre class="code" id="codeBlock" tabindex="0">// دفتر المولد - النسخة المبسطة / Simple Generator Ledger
+// 3 كلاسات فقط: Subscriber, FuelLog, Generator
+// ملاحظة: الأسماء والأرقام كلها وهمية (تجريبية)
+
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+// ---------------------------------------------------------
+// الكلاس 1: المشترك (Subscriber)
+// يخزّن بيانات المشترك ويحسب اشتراكه
+// ---------------------------------------------------------
+class Subscriber {
+private:                       // البيانات مخفية (التغليف / Encapsulation)
+    string name;
+    int amps;                  // عدد الأمبيرات
+    int pricePerAmp;           // سعر الأمبير الواحد
+    long long balance;         // المبلغ المتبقي عليه
+
+public:
+    Subscriber(string n, int a, int price) {   // Constructor: يهيّئ المشترك
+        name = n;
+        amps = a;
+        pricePerAmp = price;
+        balance = 0;
+    }
+
+    string getName() { return name; }
+    long long getBalance() { return balance; }
+
+    long long monthlyFee() { return amps * pricePerAmp; }  // الاشتراك الشهري
+    void chargeMonth() { balance = balance + monthlyFee(); } // نضيف اشتراك الشهر
+    void pay(long long amount) {  // دفعة (تتجاهل المبلغ الصفر أو السالب)
+        if (amount &gt; 0) balance = balance - amount;
+    }
+    bool isLate() { return balance &gt; 0; }                    // متأخر؟
+
+    void print() {
+        cout &lt;&lt; name &lt;&lt; " | " &lt;&lt; amps &lt;&lt; " أمبير | المتبقي: " &lt;&lt; balance &lt;&lt; " دينار\n";
+    }
+};
+
+// ---------------------------------------------------------
+// الكلاس 2: سجل الوقود (FuelLog)
+// يوم واحد: كم لتراً استهلكنا وكم ساعة عملت المولدة
+// ---------------------------------------------------------
+class FuelLog {
+private:
+    double liters;
+    double hours;
+
+public:
+    FuelLog(double l, double h) {
+        liters = l;
+        hours = h;
+    }
+    double getLiters() { return liters; }
+    double getHours() { return hours; }
+    double litersPerHour() { return liters / hours; }   // الاستهلاك بالساعة
+};
+
+// ---------------------------------------------------------
+// الكلاس 3: المولد (Generator)
+// يحتوي المشتركين وسجلات الوقود، ويُعدّ التقرير
+// ---------------------------------------------------------
+class Generator {
+private:
+    vector&lt;Subscriber&gt; subscribers;   // قائمة المشتركين
+    vector&lt;FuelLog&gt; fuelLogs;         // قائمة سجلات الوقود
+    int pricePerAmp;
+    int pricePerLiter;
+    long long income;                 // مجموع الواردات (الدفعات)
+
+public:
+    Generator(int priceAmp, int priceLiter) {
+        pricePerAmp = priceAmp;
+        pricePerLiter = priceLiter;
+        income = 0;
+    }
+
+    void addSubscriber(string name, int amps) {
+        subscribers.push_back(Subscriber(name, amps, pricePerAmp));
+    }
+
+    void chargeMonth() {                       // اشتراك الشهر على الكل
+        for (int i = 0; i &lt; (int)subscribers.size(); i++) {
+            subscribers[i].chargeMonth();
+        }
+    }
+
+    void receivePayment(int index, long long amount) {   // استلام دفعة
+        if (amount &lt;= 0) return;                 // تجاهل المبلغ غير الصحيح
+        subscribers[index].pay(amount);
+        income = income + amount;
+    }
+
+    void showAll() {
+        for (int i = 0; i &lt; (int)subscribers.size(); i++) {
+            cout &lt;&lt; i + 1 &lt;&lt; ") ";
+            subscribers[i].print();
+        }
+    }
+
+    void showLate() {                          // قائمة المتأخرين
+        int count = 0;
+        for (int i = 0; i &lt; (int)subscribers.size(); i++) {
+            if (subscribers[i].isLate()) {
+                subscribers[i].print();
+                count++;
+            }
+        }
+        if (count == 0) cout &lt;&lt; "لا يوجد متأخرون\n";
+    }
+
+    void addFuel(double liters, double hours) {
+        fuelLogs.push_back(FuelLog(liters, hours));
+    }
+
+    int subscriberCount() { return subscribers.size(); }
+
+    void report() {                            // التقرير الشهري
+        double totalLiters = 0, totalHours = 0;
+        for (int i = 0; i &lt; (int)fuelLogs.size(); i++) {
+            totalLiters = totalLiters + fuelLogs[i].getLiters();
+            totalHours = totalHours + fuelLogs[i].getHours();
+        }
+        long long fuelCost = totalLiters * pricePerLiter;
+        long long profit = income - fuelCost;
+
+        cout &lt;&lt; "\n===== التقرير الشهري =====\n";
+        cout &lt;&lt; "الواردات: " &lt;&lt; income &lt;&lt; " دينار\n";
+        cout &lt;&lt; "كلفة الوقود: " &lt;&lt; fuelCost &lt;&lt; " دينار\n";
+        cout &lt;&lt; "الربح: " &lt;&lt; profit &lt;&lt; " دينار\n";
+
+        // تنبيه الوقود: يوم استهلاكه أعلى من المعدل بنسبة 30%
+        if (totalHours &gt; 0) {
+            double average = totalLiters / totalHours;
+            for (int i = 0; i &lt; (int)fuelLogs.size(); i++) {
+                if (fuelLogs[i].litersPerHour() &gt; average * 1.3) {
+                    cout &lt;&lt; "تنبيه: يوم " &lt;&lt; i + 1 &lt;&lt; " استهلك "
+                         &lt;&lt; fuelLogs[i].litersPerHour()
+                         &lt;&lt; " لتر/ساعة (المعدل " &lt;&lt; average &lt;&lt; ")\n";
+                }
+            }
+        }
+    }
+};
+
+// ---------------------------------------------------------
+// البرنامج الرئيسي: القائمة
+// ---------------------------------------------------------
+int main() {
+    Generator gen(15000, 750);   // سعر الأمبير 15000، سعر اللتر 750
+
+    // بيانات تجريبية وهمية
+    gen.addSubscriber("أحمد", 5);
+    gen.addSubscriber("زينب", 10);
+    gen.addSubscriber("حسين", 5);
+    gen.addSubscriber("مريم", 15);
+    gen.addSubscriber("علي", 10);
+    gen.addSubscriber("سارة", 5);
+    gen.chargeMonth();
+    gen.receivePayment(0, 75000);    // أحمد دفع المبلغ كاملاً
+    gen.receivePayment(1, 150000);   // زينب دفعت المبلغ كاملاً
+    gen.receivePayment(3, 225000);   // مريم دفعت المبلغ كاملاً
+    gen.receivePayment(4, 100000);   // علي دفع جزءاً من المبلغ
+    gen.addFuel(120, 12);
+    gen.addFuel(118, 12);
+    gen.addFuel(122, 12);
+    gen.addFuel(190, 12);            // يوم مشبوه
+
+    int choice = -1;
+    while (choice != 0) {
+        cout &lt;&lt; "\n1) المشتركين  2) إضافة مشترك  3) اشتراك الشهر على الكل\n"
+             &lt;&lt; "4) استلام دفعة  5) المتأخرين  6) تسجيل وقود  7) التقرير  0) خروج\n&gt; ";
+        if (!(cin &gt;&gt; choice)) break;
+
+        if (choice == 1) {
+            gen.showAll();
+        } else if (choice == 2) {
+            string name; int amps;
+            cout &lt;&lt; "الاسم (من دون فراغ): "; cin &gt;&gt; name;
+            cout &lt;&lt; "الأمبير: "; cin &gt;&gt; amps;
+            gen.addSubscriber(name, amps);
+        } else if (choice == 3) {
+            gen.chargeMonth();
+            cout &lt;&lt; "تم\n";
+        } else if (choice == 4) {
+            gen.showAll();
+            int number; long long amount;
+            cout &lt;&lt; "رقم المشترك: "; cin &gt;&gt; number;
+            cout &lt;&lt; "المبلغ: "; cin &gt;&gt; amount;
+            if (number &gt;= 1 &amp;&amp; number &lt;= gen.subscriberCount()) {
+                gen.receivePayment(number - 1, amount);
+                cout &lt;&lt; "تم استلام الدفعة\n";
+            } else {
+                cout &lt;&lt; "رقم غير صحيح\n";
+            }
+        } else if (choice == 5) {
+            gen.showLate();
+        } else if (choice == 6) {
+            double liters, hours;
+            cout &lt;&lt; "اللترات: "; cin &gt;&gt; liters;
+            cout &lt;&lt; "الساعات: "; cin &gt;&gt; hours;
+            if (hours &gt; 0) gen.addFuel(liters, hours);
+        } else if (choice == 7) {
+            gen.report();
+        }
+    }
+    cout &lt;&lt; "مع السلامة\n";
+    return 0;
+}
+</pre>
+      </div>
+    </details>
+  </section>
+
+  <section id="next" aria-labelledby="t-next">
+    <h2 id="t-next">الخطوات القادمة</h2>
+    <ul class="road">
+      <li><b>تطبيق موبايل للمشترك</b><span>يطّلع على رصيده وفاتورته.</span></li>
+      <li><b>تنبيهات للمتأخرين</b><span>رسالة مهذبة تُرسل تلقائياً.</span></li>
+      <li><b>توقع الوقود والصيانة بالذكاء الاصطناعي</b><span>من سجل التشغيل.</span></li>
+      <li><b>قاعدة بيانات</b><span>بدلاً من الملف النصي، ولعدة مولدات.</span></li>
+      <li><b>الدفع الإلكتروني</b><span>يدفع المشترك لصاحب المولدة من تطبيق محفظة.</span></li>
+      <li><b>حساسات الوقود</b><span>قراءة تلقائية للترات وساعات التشغيل دون إدخال يدوي.</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    <strong>نادية سلام سوادي</strong>
+    <div>قسم علوم الحاسوب · كلية علوم الحاسوب وتكنولوجيا المعلومات · جامعة القادسية</div>
+    <div>جميع البيانات المعروضة تجريبية وهمية.</div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  try{document.documentElement.lang='ar';document.documentElement.dir='rtl';}catch(e){}
+  var PRICE_AMP=15000, PRICE_L=750, FLAG=1.3, MAX_SUBS=20, MAX_LOGS=30;
+  var root=document.getElementById('demoRoot');
+
+  function fmt(n){return Math.round(n).toLocaleString('en-US');}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function fee(s){return s.amps*PRICE_AMP;}
+
+  /* ---- same logic as the C++ classes ---- */
+  function pay(st,i,amount){st.subs[i].balance-=amount; st.income+=amount;}
+  function chargeMonth(st){st.subs.forEach(function(s){s.balance+=fee(s);});}
+  function totals(st){var L=0,H=0;st.fuel.forEach(function(f){L+=f.liters;H+=f.hours;});return {L:L,H:H,avg:H>0?L/H:0};}
+  function lph(f){return f.liters/f.hours;}
+  function flagged(st){var t=totals(st);return st.fuel.map(function(f){return t.H>0 && lph(f)>t.avg*FLAG;});}
+
+  function makeState(){
+    var names=[['أحمد',5],['زينب',10],['حسين',5],['مريم',15],['علي',10],['سارة',5]];
+    var st={subs:names.map(function(n){return {name:n[0],amps:n[1],balance:0};}),income:0,
+      fuel:[{date:'5/11',liters:120,hours:12},{date:'10/11',liters:118,hours:12},{date:'15/11',liters:122,hours:12},{date:'20/11',liters:190,hours:12}]};
+    chargeMonth(st); pay(st,0,75000); pay(st,1,150000); pay(st,3,225000); pay(st,4,100000);
+    return st;
+  }
+
+  var st=makeState();
+  var sim={pa:PRICE_AMP,pl:PRICE_L,cr:100};
+  var ui={tab:'subs',onlyLate:false,paying:null,confirmCharge:false,receipt:null,msg:null,focus:null};
+
+  function today(){var d=new Date();return d.getDate()+'/'+(d.getMonth()+1);}
+  function todayFull(){var d=new Date();return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();}
+  function msgHTML(){return '<p class="msg '+(ui.msg?ui.msg.kind:'')+'" role="status" aria-live="polite">'+(ui.msg?esc(ui.msg.text):'')+'</p>';}
+  function say(text,kind){ui.msg={text:text,kind:kind||'ok'};}
+
+  /* ---- tabs ---- */
+  var TABS=[['subs','المشتركون'],['fuel','الوقود'],['ins','التحليلات'],['rep','التقرير']];
+  function tabsHTML(){
+    return '<div class="tabs" role="tablist" aria-label="أقسام النظام">'+TABS.map(function(t){
+      var sel=ui.tab===t[0];
+      return '<button class="tab" role="tab" id="tab-'+t[0]+'" aria-selected="'+sel+'" aria-controls="panel" tabindex="'+(sel?0:-1)+'" data-tab="'+t[0]+'">'+t[1]+'</button>';
+    }).join('')+'</div>';
+  }
+
+  /* ---- subscribers ---- */
+  function lateCount(){return st.subs.filter(function(s){return s.balance>0;}).length;}
+  function subsHTML(){
+    var h='<div class="toolbar">';
+    h+='<button class="btn" type="button" data-act="charge-ask">اشتراك الشهر على الكل</button>';
+    h+='<button class="btn ghost" type="button" data-act="toggle-late" aria-pressed="'+ui.onlyLate+'">المتأخرين فقط ('+lateCount()+')</button></div>';
+    if(ui.confirmCharge){
+      h+='<div class="confirm"><p>تحميل اشتراك هذا الشهر على '+st.subs.length+' مشترك؟ سيُضاف اشتراك كل مشترك إلى رصيده.</p>'+
+         '<button class="btn small" type="button" data-act="charge-yes">نعم، حمّل</button>'+
+         '<button class="btn small ghost" type="button" data-act="charge-no">لا</button></div>';
+    }
+    if(ui.receipt){
+      var r=ui.receipt;
+      h+='<div class="receipt" role="status"><div class="rh">وصل استلام</div><dl>'+
+         '<dt>التاريخ</dt><dd>'+esc(r.date)+'</dd><dt>استلمنا من</dt><dd>'+esc(r.name)+'</dd>'+
+         '<dt>المبلغ</dt><dd>'+fmt(r.amount)+' دينار</dd><dt>'+(r.left>=0?'المتبقي عليه':'الرصيد له')+'</dt><dd>'+fmt(Math.abs(r.left))+' دينار</dd></dl>'+
+         '<button class="btn small ghost" type="button" data-act="close-receipt">إغلاق</button></div>';
+    }
+    var items=st.subs.map(function(s,i){return {s:s,i:i};}).filter(function(x){return !ui.onlyLate||x.s.balance>0;});
+    if(!items.length){h+='<p class="lead" style="font-size:1rem">لا يوجد متأخرون. جميع المشتركين مسدِّدون.</p>';}
+    h+='<ul class="subs">'+items.map(function(x){
+      var s=x.s,i=x.i;
+      var pill=s.balance>0?'<span class="pill late">متأخر</span>':(s.balance===0?'<span class="pill ok">مسدد</span>':'<span class="pill adv">رصيد مقدم</span>');
+      var row='<li class="sub"><div><div class="name">'+esc(s.name)+'</div><div class="meta">'+s.amps+' أمبير · اشتراك '+fmt(fee(s))+'</div></div>'+
+        '<div class="bal">'+pill+'<div><b>'+fmt(Math.abs(s.balance))+'</b> دينار</div></div><div class="acts">';
+      if(ui.paying===i){
+        row+='<form class="payform form-row" data-i="'+i+'" style="flex:1 1 100%"><div class="field"><label for="pay-amount">مبلغ الدفعة (دينار)</label>'+
+          '<input id="pay-amount" type="number" inputmode="numeric" min="1" step="1" placeholder="مثلاً 50000"></div>'+
+          '<button class="btn small" type="submit">استلام</button><button class="btn small ghost" type="button" data-act="cancel-pay">إلغاء</button></form>';
+      }else{
+        row+='<button class="btn small ghost" type="button" data-act="pay" data-i="'+i+'">استلام دفعة</button>';
+      }
+      return row+'</div></li>';
+    }).join('')+'</ul>';
+    h+='<form class="addform" id="addForm"><h3>إضافة مشترك</h3><div class="form-row">'+
+       '<div class="field"><label for="add-name">الاسم</label><input id="add-name" type="text" maxlength="30" autocomplete="off"></div>'+
+       '<div class="field"><label for="add-amps">الأمبير</label><input id="add-amps" type="number" inputmode="numeric" min="1" max="100" step="1" value="5"></div>'+
+       '<button class="btn small" type="submit">إضافة</button></div></form>';
+    return h+msgHTML();
+  }
+
+  /* ---- fuel ---- */
+  function niceMax(v){var steps=[5,10,15,20,25,30,40,50];for(var k=0;k<steps.length;k++){if(v<=steps[k])return steps[k];}return Math.ceil(v/10)*10;}
+  function chartHTML(){
+    var t=totals(st), fl=flagged(st), n=st.fuel.length;
+    if(!n){return '<p class="lead" style="font-size:1rem">لا توجد سجلات وقود بعد.</p>';}
+    var start=Math.max(0,n-12), shown=st.fuel.slice(start);
+    var vals=shown.map(lph), top=niceMax(Math.max(Math.max.apply(null,vals),t.avg)*1.1);
+    var W=360,H=250,ml=34,mr=10,mt=14,mb=34,pw=W-ml-mr,ph=H-mt-mb;
+    function y(v){return mt+ph-(v/top)*ph;}
+    var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" direction="ltr" role="img" aria-label="الاستهلاك بلتر لكل ساعة تشغيل لكل يوم، مع خط المعدل" style="direction:ltr">';
+    var tick=top<=10?2:(top<=20?5:10);
+    for(var g=0;g<=top;g+=tick){s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(ml-6)+'" y="'+(y(g)+4)+'" text-anchor="end">'+g+'</text>';}
+    var slot=pw/shown.length, bw=Math.min(46,slot*0.62), lab=Math.ceil(shown.length/6);
+    shown.forEach(function(f,k){
+      var idx=start+k, v=vals[k], x=ml+slot*k+(slot-bw)/2, bad=fl[idx];
+      s+='<rect x="'+x+'" y="'+y(v)+'" width="'+bw+'" height="'+(mt+ph-y(v))+'" rx="4" fill="'+(bad?'var(--bad)':'var(--bar)')+'"/>';
+      if(shown.length<=8||bad){s+='<text class="val" x="'+(x+bw/2)+'" y="'+(y(v)-5)+'" text-anchor="middle" style="fill:'+(bad?'var(--bad)':'var(--text)')+'">'+v.toFixed(1)+'</text>';}
+      if(k%lab===0){s+='<text x="'+(x+bw/2)+'" y="'+(H-12)+'" text-anchor="middle">'+esc(f.date)+'</text>';}
+    });
+    s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(t.avg)+'" y2="'+y(t.avg)+'" stroke="var(--info)" stroke-width="2" stroke-dasharray="6 4"/>';
+    s+='<text class="avgt" x="'+(W-mr)+'" y="'+(y(t.avg)-5)+'" text-anchor="end">المعدل '+t.avg.toFixed(1)+'</text></svg>';
+    return s;
+  }
+  function fuelHTML(){
+    var fl=flagged(st), h='<p style="margin:0 0 8px;color:var(--muted);font-size:.95rem">لتر لكل ساعة تشغيل (اللون الأحمر = أعلى من المعدل بـ 30%)</p>'+chartHTML();
+    h+='<ul class="logs">'+st.fuel.map(function(f,i){
+      return '<li class="log'+(fl[i]?' flag':'')+'"><span class="d">'+esc(f.date)+'</span><span>'+f.liters+' لتر / '+f.hours+' ساعة</span><span>= '+lph(f).toFixed(1)+' لتر/ساعة</span>'+(fl[i]?'<span class="pill late">استهلاك عالي</span>':'')+'</li>';
+    }).reverse().join('')+'</ul>';
+    h+='<form class="addform" id="fuelForm"><h3>تسجيل وقود يوم جديد</h3><div class="form-row">'+
+       '<div class="field"><label for="fuel-liters">اللترات</label><input id="fuel-liters" type="number" inputmode="decimal" min="1" step="any" placeholder="مثلاً 120"></div>'+
+       '<div class="field"><label for="fuel-hours">ساعات التشغيل</label><input id="fuel-hours" type="number" inputmode="decimal" min="1" step="any" placeholder="مثلاً 12"></div>'+
+       '<button class="btn small" type="submit">تسجيل</button></div></form>';
+    return h+msgHTML();
+  }
+
+  /* ---- report ---- */
+  function repHTML(){
+    var t=totals(st), fuelCost=Math.floor(t.L*PRICE_L), profit=st.income-fuelCost, fl=flagged(st);
+    var late=st.subs.filter(function(s){return s.balance>0;}), owed=late.reduce(function(a,s){return a+s.balance;},0);
+    var mx=Math.max(st.income,fuelCost,1);
+    var h='<div class="cmp" aria-hidden="true">'+
+      '<div class="row"><span>الواردات</span><div class="track"><div class="fill" style="width:'+(st.income/mx*100)+'%;background:var(--good)"></div></div></div>'+
+      '<div class="row"><span>كلفة الوقود</span><div class="track"><div class="fill" style="width:'+(fuelCost/mx*100)+'%;background:var(--bad)"></div></div></div></div>';
+    h+='<dl class="rep"><div><dt>الواردات (دفعات مستلمة)</dt><dd>'+fmt(st.income)+' دينار</dd></div>'+
+       '<div><dt>كلفة الوقود ('+fmt(t.L)+' لتر × '+PRICE_L+')</dt><dd>'+fmt(fuelCost)+' دينار</dd></div>'+
+       '<div><dt>ديون غير مدفوعة ('+late.length+' متأخر)</dt><dd>'+fmt(owed)+' دينار</dd></div>'+
+       '<div class="total"><dt>الربح</dt><dd class="'+(profit<0?'neg':'pos')+'">'+(profit<0?'−':'')+fmt(Math.abs(profit))+' دينار</dd></div></dl>';
+    var al=[];st.fuel.forEach(function(f,i){if(fl[i])al.push('<li><b>تنبيه:</b> يوم '+esc(f.date)+' استهلك '+lph(f).toFixed(1)+' لتر/ساعة (المعدل '+t.avg.toFixed(1)+'). قد يكون عطلاً أو هدراً.</li>');});
+    if(al.length){h+='<ul class="alerts">'+al.join('')+'</ul>';}
+    if(late.length){h+='<h3>المتأخرين</h3><ul class="logs">'+late.map(function(s){return '<li class="log"><span class="d">'+esc(s.name)+'</span><span>عليه '+fmt(s.balance)+' دينار</span></li>';}).join('')+'</ul>';}
+    return h;
+  }
+
+
+  /* ---- KPI strip ---- */
+  var kpiPrev={};
+  function kpiData(){
+    var t=totals(st), fuelCost=Math.floor(t.L*PRICE_L), owed=st.subs.reduce(function(a,s){return a+(s.balance>0?s.balance:0);},0);
+    var billed=st.income+owed, rate=billed>0?Math.round(st.income/billed*100):100;
+    return [{id:'k1',l:'المحصَّل',v:st.income,u:'دينار',c:'good'},{id:'k2',l:'المتبقي',v:owed,u:'دينار',c:owed>0?'bad':'good'},
+            {id:'k3',l:'نسبة التحصيل',v:rate,u:'%',c:rate>=80?'good':'bad'},{id:'k4',l:'الربح',v:st.income-fuelCost,u:'دينار',c:(st.income-fuelCost)>=0?'good':'bad'}];
+  }
+  function kpiHTML(){
+    return '<div class="kpis" aria-label="أرقام رئيسية">'+kpiData().map(function(k){
+      var from=kpiPrev[k.id]===undefined?0:kpiPrev[k.id];
+      return '<div class="kpi '+k.c+'"><span>'+k.l+'</span><b><span data-kpi="'+k.id+'" data-to="'+k.v+'" data-from="'+from+'" style="display:inline;font-size:inherit;color:inherit">'+fmt(from)+'</span> <small>'+k.u+'</small></b></div>';
+    }).join('')+'</div>';
+  }
+  var reduceMotion=false;
+  try{reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+  function animateKpis(){
+    var els=root.querySelectorAll('[data-kpi]'), t0=null;
+    els.forEach(function(el){kpiPrev[el.getAttribute('data-kpi')]=parseFloat(el.getAttribute('data-to'));});
+    if(reduceMotion){els.forEach(function(el){el.textContent=fmt(parseFloat(el.getAttribute('data-to')));});return;}
+    function step(ts){
+      if(t0===null)t0=ts; var p=Math.min(1,(ts-t0)/700), e=1-Math.pow(1-p,3);
+      els.forEach(function(el){var a=parseFloat(el.getAttribute('data-from')),b=parseFloat(el.getAttribute('data-to'));if(el.isConnected)el.textContent=fmt(a+(b-a)*e);});
+      if(p<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ---- insights (simple rules on the data, no black box) ---- */
+  function simCalc(){
+    var amps=st.subs.reduce(function(a,s){return a+s.amps;},0), t=totals(st);
+    var rev=amps*sim.pa*sim.cr/100, fuel=t.L*sim.pl, profit=rev-fuel;
+    return {amps:amps,rev:rev,fuel:fuel,profit:profit,margin:rev>0?Math.round(profit/rev*100):0,be:amps>0?Math.ceil(t.L*sim.pl/amps/100)*100:0};
+  }
+  function simOutHTML(){
+    var r=simCalc();
+    return '<div><span>الواردات</span><b>'+fmt(r.rev)+' دينار</b></div><div><span>كلفة الوقود</span><b>'+fmt(r.fuel)+' دينار</b></div>'+
+      '<div class="'+(r.profit>=0?'pos':'neg')+'"><span>الربح ('+r.margin+'%)</span><b>'+(r.profit<0?'−':'')+fmt(Math.abs(r.profit))+' دينار</b></div>'+
+      '<div><span>سعر الأمبير للتعادل</span><b>'+fmt(r.be)+' دينار</b></div>';
+  }
+  function wasteCalc(){
+    var fl=flagged(st), ok=st.fuel.filter(function(f,i){return !fl[i];});
+    var L=ok.reduce(function(a,f){return a+f.liters;},0), H=ok.reduce(function(a,f){return a+f.hours;},0), norm=H>0?L/H:0, extra=0, days=0;
+    st.fuel.forEach(function(f,i){if(fl[i]){extra+=Math.max(0,f.liters-norm*f.hours);days++;}});
+    return {extra:extra,days:days,cost:extra*PRICE_L,norm:norm};
+  }
+  function remMsg(s){return 'مرحباً '+s.name+'، تذكير ودّي بأن رصيد اشتراك المولدة المتبقي عليك هو '+fmt(s.balance)+' دينار. نرجو التسديد عند الإمكان. شكراً لك!';}
+  function insHTML(){
+    var w=wasteCalc(), h='';
+    h+='<div class="ins-card"><h3>التسعير: ماذا لو؟</h3><p class="sub2">حرّك المؤشرات وشاهد تغيّر الربح الشهري، اعتماداً على سجل وقود هذا الشهر.</p>'+
+      '<div class="sl"><label for="s-pa">سعر الأمبير <b id="o-pa">'+fmt(sim.pa)+' دينار</b></label><input type="range" id="s-pa" data-sim="pa" min="8000" max="25000" step="500" value="'+sim.pa+'"></div>'+
+      '<div class="sl"><label for="s-pl">سعر لتر الوقود <b id="o-pl">'+fmt(sim.pl)+' دينار</b></label><input type="range" id="s-pl" data-sim="pl" min="500" max="1500" step="50" value="'+sim.pl+'"></div>'+
+      '<div class="sl"><label for="s-cr">نسبة المشتركين المسدِّدين <b id="o-cr">'+sim.cr+'%</b></label><input type="range" id="s-cr" data-sim="cr" min="50" max="100" step="5" value="'+sim.cr+'"></div>'+
+      '<div class="simout" id="simOut" aria-live="polite">'+simOutHTML()+'</div></div>';
+    h+='<div class="ins-card"><h3>هدر الوقود المكتشف</h3>'+(w.days?
+      '<p class="sub2" style="margin:0">تجاوز الاستهلاك المعدل الطبيعي ('+w.norm.toFixed(1)+' لتر/ساعة) في '+w.days+' يوم. الوقود الزائد التقديري: <b style="color:var(--bad)">'+fmt(w.extra)+' لتر</b>، أي نحو <b style="color:var(--bad)">'+fmt(w.cost)+' دينار</b>.</p>':
+      '<p class="sub2" style="margin:0">لا توجد أيام استهلاك مرتفع. الاستهلاك مستقر.</p>')+'</div>';
+    h+='<div class="ins-card"><h3>مخاطر التأخر في الدفع</h3><p class="sub2">بحسب عدد أشهر الاشتراك التي يدين بها كل مشترك.</p><ul class="risk">'+st.subs.map(function(s){
+      var m=fee(s)>0?s.balance/fee(s):0, lvl=m>=1?['مرتفعة','late']:(m>0?['متوسطة','mid']:['منخفضة','ok']);
+      return '<li><span><b>'+esc(s.name)+'</b> <span class="m">· '+(m>0?'عليه '+m.toFixed(1)+' شهر':'مسدِّد')+'</span></span><span class="pill '+lvl[1]+'">'+lvl[0]+'</span></li>';
+    }).join('')+'</ul></div>';
+    var late=st.subs.filter(function(s){return s.balance>0;});
+    h+='<div class="ins-card"><h3>رسائل تذكير جاهزة</h3><p class="sub2">رسالة مهذبة لكل متأخر. افتحها في واتساب أو انسخها.</p>'+(late.length?late.map(function(s){
+      var i=st.subs.indexOf(s), m=remMsg(s);
+      return '<div class="rem"><p>'+esc(m)+'</p><div class="acts"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(m)+'">فتح في واتساب</a><button class="btn small ghost" type="button" data-act="copy-rem" data-i="'+i+'">نسخ</button></div></div>';
+    }).join(''):'<p class="sub2" style="margin:0">لا يوجد متأخرون، فلا حاجة إلى تذكيرات.</p>')+'</div>';
+    h+='<p class="note">تعتمد هذه التحليلات على قواعد حسابية بسيطة، وليست "صندوقاً أسود". الخطوة التالية هي التعلّم الآلي على بيانات حقيقية.</p>';
+    return h+msgHTML();
+  }
+
+  /* ---- render ---- */
+  function render(){
+    var body=ui.tab==='subs'?subsHTML():(ui.tab==='fuel'?fuelHTML():(ui.tab==='ins'?insHTML():repHTML()));
+    root.innerHTML=kpiHTML()+tabsHTML()+'<div id="panel" role="tabpanel" aria-labelledby="tab-'+ui.tab+'">'+body+'</div>'+
+      '<div class="demo-foot"><span style="color:var(--muted);font-size:.9rem">تُمسح البيانات عند إغلاق الصفحة.</span><button class="btn small ghost" type="button" data-act="reset">إعادة البيانات التجريبية</button></div>';
+    animateKpis();
+    if(ui.focus){var el=document.getElementById(ui.focus);if(el)el.focus();ui.focus=null;}
+  }
+
+  root.addEventListener('click',function(e){
+    var tb=e.target.closest('[data-tab]');
+    if(tb){ui.tab=tb.getAttribute('data-tab');ui.msg=null;ui.focus='tab-'+ui.tab;render();return;}
+    var b=e.target.closest('[data-act]'); if(!b)return;
+    var a=b.getAttribute('data-act'), i=parseInt(b.getAttribute('data-i'),10);
+    if(a==='pay'){ui.paying=i;ui.msg=null;ui.focus='pay-amount';}
+    else if(a==='cancel-pay'){ui.paying=null;}
+    else if(a==='toggle-late'){ui.onlyLate=!ui.onlyLate;}
+    else if(a==='charge-ask'){ui.confirmCharge=true;}
+    else if(a==='charge-no'){ui.confirmCharge=false;}
+    else if(a==='charge-yes'){chargeMonth(st);ui.confirmCharge=false;say('تم تحميل اشتراك الشهر على '+st.subs.length+' مشترك.');}
+    else if(a==='close-receipt'){ui.receipt=null;}
+    else if(a==='copy-rem'){copyText(remMsg(st.subs[i]),function(ok){ui.msg={text:ok?'تم نسخ الرسالة.':'حدّد النص وانسخه.',kind:ok?'ok':'err'};render();});return;}
+    else if(a==='reset'){st=makeState();sim={pa:PRICE_AMP,pl:PRICE_L,cr:100};kpiPrev={};ui={tab:ui.tab,onlyLate:false,paying:null,confirmCharge:false,receipt:null,msg:{text:'أُعيدت البيانات التجريبية.',kind:'ok'},focus:null};}
+    render();
+  });
+  root.addEventListener('keydown',function(e){
+    var t=e.target.closest('[data-tab]'); if(!t||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+    var ids=TABS.map(function(x){return x[0];}), k=ids.indexOf(ui.tab);
+    k=(k+(e.key==='ArrowLeft'?1:-1)+ids.length)%ids.length;  /* RTL: left arrow = next */
+    ui.tab=ids[k];ui.msg=null;ui.focus='tab-'+ui.tab;render();e.preventDefault();
+  });
+  root.addEventListener('submit',function(e){
+    e.preventDefault(); var f=e.target;
+    if(f.classList.contains('payform')){
+      var i=parseInt(f.getAttribute('data-i'),10), v=parseInt(document.getElementById('pay-amount').value,10);
+      if(!(v>0)){say('اكتب مبلغاً أكبر من صفر.','err');ui.focus='pay-amount';render();return;}
+      pay(st,i,v);ui.receipt={date:todayFull(),name:st.subs[i].name,amount:v,left:st.subs[i].balance};ui.paying=null;say('تم استلام الدفعة.');
+    }else if(f.id==='addForm'){
+      var name=document.getElementById('add-name').value.trim(), amps=parseInt(document.getElementById('add-amps').value,10);
+      if(!name){say('اكتب اسم المشترك.','err');ui.focus='add-name';}
+      else if(!(amps>=1&&amps<=100)){say('يجب أن يكون الأمبير بين 1 و 100.','err');ui.focus='add-amps';}
+      else if(st.subs.length>=MAX_SUBS){say('هذا عرض تجريبي، الحد الأقصى '+MAX_SUBS+' مشترك.','err');}
+      else{st.subs.push({name:name,amps:amps,balance:0});say('تمت إضافة '+name+'. اضغط "اشتراك الشهر على الكل" لتحميل اشتراكه.');}
+    }else if(f.id==='fuelForm'){
+      var L=parseFloat(document.getElementById('fuel-liters').value), Hh=parseFloat(document.getElementById('fuel-hours').value);
+      if(!(L>0&&Hh>0)){say('اكتب اللترات والساعات بأرقام أكبر من صفر.','err');ui.focus='fuel-liters';}
+      else if(Hh>24){say('ساعات التشغيل في اليوم الواحد لا تزيد على 24.','err');ui.focus='fuel-hours';}
+      else if(st.fuel.length>=MAX_LOGS){say('هذا عرض تجريبي، الحد الأقصى '+MAX_LOGS+' سجل.','err');}
+      else{st.fuel.push({date:today(),liters:L,hours:Hh});var fl=flagged(st);say(fl[fl.length-1]?'تم التسجيل. تنبيه: استهلاك اليوم أعلى من المعدل!':'تم التسجيل.',fl[fl.length-1]?'err':'ok');}
+    }
+    render();
+  });
+
+  root.addEventListener('input',function(e){
+    var k=e.target.getAttribute&&e.target.getAttribute('data-sim'); if(!k)return;
+    sim[k]=parseFloat(e.target.value);
+    var lab=document.getElementById('o-'+k); if(lab)lab.textContent=(k==='cr'?sim.cr+'%':fmt(sim[k])+' IQD');
+    var out=document.getElementById('simOut'); if(out)out.innerHTML=simOutHTML();
+  });
+  function copyText(txt,cb){
+    try{navigator.clipboard.writeText(txt).then(function(){cb(true);},function(){cb(false);});}catch(err){cb(false);}
+  }
+
+  /* ---- guided tour ---- */
+  var tourTimers=[], tourBar=null;
+  function stopTour(){
+    tourTimers.forEach(clearTimeout); tourTimers=[];
+    if(tourBar){tourBar.remove();tourBar=null;}
+    root.removeEventListener('pointerdown',stopTour);
+  }
+  function startTour(){
+    stopTour();
+    st=makeState(); sim={pa:PRICE_AMP,pl:PRICE_L,cr:100}; kpiPrev={};
+    ui={tab:'subs',onlyLate:false,paying:null,confirmCharge:false,receipt:null,msg:null,focus:null}; render();
+    var demo=document.getElementById('demo'); if(demo)demo.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'});
+    tourBar=document.createElement('div'); tourBar.className='tourbar'; tourBar.setAttribute('role','status');
+    tourBar.innerHTML='<p><span class="st" id="tourStep"></span><span id="tourCap"></span></p><button class="btn small ghost" type="button" id="tourStop">إيقاف</button>';
+    document.body.appendChild(tourBar);
+    document.getElementById('tourStop').addEventListener('click',stopTour);
+    var N=7;
+    function cap(n,text){var s=document.getElementById('tourStep'),c=document.getElementById('tourCap');if(s)s.textContent='الخطوة '+n+' من '+N;if(c)c.textContent=text;}
+    var steps=[
+      [600,function(){cap(1,'كل مشترك بنظرة واحدة: الاشتراك والرصيد والحالة.');}],
+      [3200,function(){ui.paying=2;render();cap(2,'استلام دفعة من حسين.');}],
+      [1800,function(){var f=document.getElementById('pay-amount');if(f)f.value='75000';}],
+      [1800,function(){pay(st,2,75000);ui.receipt={date:todayFull(),name:st.subs[2].name,amount:75000,left:st.subs[2].balance};ui.paying=null;render();cap(3,'وصل فوري. ويتحدّث الرصيد والأرقام في الأعلى تلقائياً.');}],
+      [3600,function(){ui.tab='fuel';ui.receipt=null;render();cap(4,'يُتابَع الوقود لكل ساعة تشغيل. اليوم الأحمر أعلى من المعدل بنسبة 30%.');}],
+      [4200,function(){ui.tab='ins';render();cap(5,'التحليلات: تسعير "ماذا لو"، وهدر الوقود، ومخاطر التأخر، وتذكيرات جاهزة.');}],
+      [4600,function(){ui.tab='rep';render();cap(6,'التقرير: الواردات وكلفة الوقود والديون والربح بضغطة واحدة.');}],
+      [4200,function(){cap(7,'الآن جرّب بنفسك: المس أي شيء على الشاشة.');}],
+      [3500,function(){stopTour();}]
+    ];
+    var at=0; steps.forEach(function(s){at+=s[0];tourTimers.push(setTimeout(s[1],at));});
+    setTimeout(function(){root.addEventListener('pointerdown',stopTour);},900);
+  }
+  var tb=document.getElementById('tourBtn'); if(tb)tb.addEventListener('click',startTour);
+
+  render();
+
+  /* ---- copy code ---- */
+  var cb=document.getElementById('copyCode'), cm=document.getElementById('copyMsg'), code=document.getElementById('codeBlock');
+  if(cb){cb.addEventListener('click',function(){
+    var txt=code.textContent;
+    function fallback(){var r=document.createRange();r.selectNodeContents(code);var s=window.getSelection();s.removeAllRanges();s.addRange(r);cm.textContent='تم تحديد الكود. انسخه من جهازك.';}
+    try{navigator.clipboard.writeText(txt).then(function(){cm.textContent='تم النسخ.';},fallback);}catch(err){fallback();}
+  });}
+})();
+</script>
